@@ -43,7 +43,6 @@ export interface IStarterAddOn {
    * Any configuration or customization of the virtual machine takes place here.
    *
    * @param starter - The starter that can be configured.
-   * @returns The scripts to include in the user data
    */
   configure(starter: Starter): void;
 }
@@ -86,7 +85,7 @@ export class Starter implements IConnectable, IGrantable {
   }
 
   /**
-   * Create a Starter for a single EC2 instance3
+   * Create a Starter for a single EC2 instance.
    *
    * @param instance - The instance
    * @returns a new Starter

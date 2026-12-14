@@ -16,11 +16,12 @@ import { ManagedPolicy, Role, ServicePrincipal } from "aws-cdk-lib/aws-iam";
 import { Starter, IStarterAddOn } from "../../src/configuration/starter";
 
 class TestAddOn implements IStarterAddOn {
-  public static COMMANDS = [
+  public static readonly COMMANDS = [
     "mount -t tmpfs -o noexec,nosuid,nodev tmpfs /tmp",
     "apt update",
     "apt install nfs-common",
   ];
+
   configure(starter: Starter): void {
     starter.addScript(0, ...TestAddOn.COMMANDS);
     starter.connections.allowFrom(Peer.anyIpv4(), Port.tcp(22));
@@ -31,30 +32,32 @@ class TestAddOn implements IStarterAddOn {
   }
 }
 
+class ScriptAddOn implements IStarterAddOn {
+  public constructor(
+    private readonly calls: string[],
+    private readonly priority: number,
+    private readonly commands: string[]
+  ) {}
+
+  configure(starter: Starter): void {
+    this.calls.push(this.commands.join(";"));
+    starter.addScript(this.priority, ...this.commands);
+  }
+}
+
 describe("Starter", () => {
-  let app: App;
-  let stack: Stack;
-  let vpc: Vpc;
-  let machineImage = MachineImage.latestAmazonLinux2023();
-  let instanceType = new InstanceType("t4g.small");
-
-  beforeEach(() => {
-    app = new App();
-    stack = new Stack(app, "Stack");
-    vpc = new Vpc(stack, "VPC", {});
-  });
-
-  afterEach(() => {
-    // @ts-ignore: TS2322
-    app = undefined;
-    // @ts-ignore: TS2322
-    stack = undefined;
-    // @ts-ignore: TS2322
-    vpc = undefined;
-  });
+  const fixtures = () => {
+    const app = new App();
+    const stack = new Stack(app, "Stack");
+    const vpc = new Vpc(stack, "VPC", {});
+    const machineImage = MachineImage.latestAmazonLinux2023();
+    const instanceType = new InstanceType("t4g.small");
+    return { app, stack, vpc, machineImage, instanceType };
+  };
 
   describe("#forAutoScalingGroup", () => {
     test("returns a Starter", () => {
+      const { stack, vpc, machineImage, instanceType } = fixtures();
       const asg = new AutoScalingGroup(stack, "ASG", {
         vpc,
         machineImage,
@@ -63,10 +66,27 @@ describe("Starter", () => {
       const actual = Starter.forAutoScalingGroup(asg);
       expect(actual).toBeInstanceOf(Starter);
     });
+
+    test("uses the group's grant principal, connections, and user data", () => {
+      const { stack, vpc, machineImage, instanceType } = fixtures();
+      const asg = new AutoScalingGroup(stack, "ASG", {
+        vpc,
+        machineImage,
+        instanceType,
+      });
+      const actual = Starter.forAutoScalingGroup(asg);
+      actual.addScript(0, "echo Hello");
+      expect(actual.grantPrincipal).toBe(asg.grantPrincipal);
+      expect(actual.connections).toBe(asg.connections);
+      expect(stack.resolve(asg.userData.render())).toBe(
+        "#!/bin/bash\necho Hello"
+      );
+    });
   });
 
   describe("#forLaunchTemplate", () => {
     test("returns a Starter", () => {
+      const { stack, machineImage, instanceType } = fixtures();
       const userData = UserData.forLinux();
       const template = new LaunchTemplate(stack, "Template", {
         userData,
@@ -77,7 +97,39 @@ describe("Starter", () => {
       expect(actual).toBeInstanceOf(Starter);
     });
 
+    test("uses the template's grant principal, connections, and user data", () => {
+      const { stack, vpc, machineImage, instanceType } = fixtures();
+      const template = new LaunchTemplate(stack, "Template", {
+        userData: UserData.forLinux(),
+        machineImage,
+        instanceType,
+        securityGroup: new SecurityGroup(stack, "SG", { vpc }),
+        role: new Role(stack, "Role", {
+          assumedBy: new ServicePrincipal("ec2.amazonaws.com"),
+        }),
+      });
+      const actual = Starter.forLaunchTemplate(template);
+      actual.addScript(0, "echo Hello");
+      expect(actual.grantPrincipal).toBe(template.grantPrincipal);
+      expect(actual.connections).toBe(template.connections);
+      expect(stack.resolve(template.userData!.render())).toBe(
+        "#!/bin/bash\necho Hello"
+      );
+    });
+
+    test("throws on connections when the template has no security group", () => {
+      const { stack, machineImage, instanceType } = fixtures();
+      const template = new LaunchTemplate(stack, "Template", {
+        userData: UserData.forLinux(),
+        machineImage,
+        instanceType,
+      });
+      const actual = Starter.forLaunchTemplate(template);
+      expect(() => actual.connections).toThrow(/securityGroup/);
+    });
+
     test("throws error when missing user data", () => {
+      const { stack, machineImage, instanceType } = fixtures();
       const template = new LaunchTemplate(stack, "Template", {
         machineImage,
         instanceType,
@@ -91,7 +143,8 @@ describe("Starter", () => {
 
   describe("#forInstance", () => {
     test("returns a Starter", () => {
-      let instance = new Instance(stack, "Instance", {
+      const { stack, vpc, machineImage, instanceType } = fixtures();
+      const instance = new Instance(stack, "Instance", {
         vpc,
         instanceType,
         machineImage,
@@ -99,36 +152,48 @@ describe("Starter", () => {
       const actual = Starter.forInstance(instance);
       expect(actual).toBeInstanceOf(Starter);
     });
-  });
 
-  describe("#addScript", () => {
-    let instance: Instance;
-    let starter: Starter;
-
-    beforeEach(() => {
-      instance = new Instance(stack, "Instance", {
+    test("uses the instance's grant principal, connections, and user data", () => {
+      const { stack, vpc, machineImage, instanceType } = fixtures();
+      const instance = new Instance(stack, "Instance", {
         vpc,
         instanceType,
         machineImage,
       });
-      starter = Starter.forInstance(instance);
+      const actual = Starter.forInstance(instance);
+      actual.addScript(0, "echo Hello");
+      expect(actual.grantPrincipal).toBe(instance.grantPrincipal);
+      expect(actual.connections).toBe(instance.connections);
+      expect(stack.resolve(instance.userData.render())).toBe(
+        "#!/bin/bash\necho Hello"
+      );
     });
+  });
 
-    afterEach(() => {
-      // @ts-ignore: TS2322
-      instance = undefined;
-      // @ts-ignore: TS2322
-      starter = undefined;
-    });
+  describe("#addScript", () => {
+    const addScriptFixtures = () => {
+      const { stack, vpc, machineImage, instanceType } = fixtures();
+      const instance = new Instance(stack, "Instance", {
+        vpc,
+        instanceType,
+        machineImage,
+      });
+      const starter = Starter.forInstance(instance);
+      return { stack, vpc, machineImage, instanceType, instance, starter };
+    };
 
-    test("behaves as expected", () => {
-      const command = "echo Hello";
-      const actual = starter.addScript(20, command);
+    test("provides a fluent interface and orders lines", () => {
+      const { starter } = addScriptFixtures();
+      const command1 = "echo Hello";
+      const command2 = "echo Goodbye";
+      const actual = starter.addScript(40, command2);
       expect(actual).toBe(starter);
-      expect(starter.orderedLines).toStrictEqual([command]);
+      actual.addScript(20, command1);
+      expect(starter.orderedLines).toStrictEqual([command1, command2]);
     });
 
-    test("behaves as expected with priority", () => {
+    test("orders lines without the fluent interface", () => {
+      const { starter } = addScriptFixtures();
       const commands1 = ["cd /tmp", "touch foobar"];
       const commands2 = ["mkdir -p /run/secrets", "touch /run/secrets/thing"];
       starter.addScript(20, ...commands1);
@@ -138,6 +203,7 @@ describe("Starter", () => {
     });
 
     test("only registers a token with the user data once", () => {
+      const { instance, starter } = addScriptFixtures();
       const spy = jest.spyOn(instance.userData, "addCommands");
       const commands1 = ["cd /tmp", "touch foobar"];
       const commands2 = ["mkdir -p /run/secrets", "touch /run/secrets/thing"];
@@ -148,15 +214,67 @@ describe("Starter", () => {
       const expected = [...commands2, ...commands1, ...commands3];
       expect(starter.orderedLines).toStrictEqual(expected);
       expect(spy).toHaveBeenCalledTimes(1);
+      spy.mockRestore();
+    });
+
+    test("keeps insertion order for equal priorities", () => {
+      const { starter } = addScriptFixtures();
+      starter.addScript(10, "first");
+      starter.addScript(5, "earlier");
+      starter.addScript(10, "second");
+      starter.addScript(10, "third");
+      expect(starter.orderedLines).toStrictEqual([
+        "earlier",
+        "first",
+        "second",
+        "third",
+      ]);
+    });
+
+    test("orders negative and extreme priorities", () => {
+      const { starter } = addScriptFixtures();
+      starter.addScript(0, "zero");
+      starter.addScript(Number.MAX_SAFE_INTEGER, "last");
+      starter.addScript(-5000000, "negative");
+      starter.addScript(Number.MIN_SAFE_INTEGER, "first");
+      expect(starter.orderedLines).toStrictEqual([
+        "first",
+        "negative",
+        "zero",
+        "last",
+      ]);
+    });
+
+    test("places its block where the first script was added", () => {
+      const { stack, instance, starter } = addScriptFixtures();
+      instance.userData.addCommands("echo before");
+      starter.addScript(10, "echo ten");
+      instance.userData.addCommands("echo after");
+      starter.addScript(5, "echo five");
+      expect(stack.resolve(instance.userData.render())).toBe(
+        "#!/bin/bash\necho before\necho five\necho ten\necho after"
+      );
+    });
+
+    test("leaves the user data unchanged without scripts", () => {
+      const { stack, instance, starter } = addScriptFixtures();
+      expect(starter.orderedLines).toStrictEqual([]);
+      expect(stack.resolve(instance.userData.render())).toBe("#!/bin/bash");
+    });
+
+    test("returns a copy from orderedLines", () => {
+      const { starter } = addScriptFixtures();
+      starter.addScript(10, "echo Hello");
+      const lines = starter.orderedLines;
+      lines.push("echo Injected");
+      expect(starter.orderedLines).toStrictEqual(["echo Hello"]);
     });
   });
 
   describe("#withAddOns", () => {
-    let launchTemplate: LaunchTemplate;
-    let starter: Starter;
-
-    beforeEach(() => {
-      launchTemplate = new LaunchTemplate(stack, "Instance", {
+    const withAddOnsFixtures = () => {
+      const { stack, vpc, machineImage, instanceType } = fixtures();
+      const launchTemplate = new LaunchTemplate(stack, "Instance", {
         userData: UserData.forLinux(),
         instanceType,
         machineImage,
@@ -165,23 +283,53 @@ describe("Starter", () => {
           assumedBy: new ServicePrincipal("ec2.amazonaws.com"),
         }),
       });
-      starter = Starter.forLaunchTemplate(launchTemplate);
-    });
+      const starter = Starter.forLaunchTemplate(launchTemplate);
+      return {
+        stack,
+        vpc,
+        machineImage,
+        instanceType,
+        launchTemplate,
+        starter,
+      };
+    };
 
-    afterEach(() => {
-      // @ts-ignore: TS2322
-      launchTemplate = undefined;
-      // @ts-ignore: TS2322
-      starter = undefined;
-    });
-
-    test("behaves as expected", () => {
+    test("returns itself and records the add-on's commands", () => {
+      const { starter } = withAddOnsFixtures();
       const actual = starter.withAddOns(new TestAddOn());
       expect(actual).toBe(starter);
       expect(starter.orderedLines).toStrictEqual(TestAddOn.COMMANDS);
     });
 
-    test("synthesizes as expected", () => {
+    test("returns itself and changes nothing without add-ons", () => {
+      const { stack, launchTemplate, starter } = withAddOnsFixtures();
+      const actual = starter.withAddOns();
+      expect(actual).toBe(starter);
+      expect(starter.orderedLines).toStrictEqual([]);
+      expect(stack.resolve(launchTemplate.userData!.render())).toBe(
+        "#!/bin/bash"
+      );
+    });
+
+    test("configures add-ons in order and interleaves their scripts", () => {
+      const { starter } = withAddOnsFixtures();
+      const calls: string[] = [];
+      starter.withAddOns(
+        new ScriptAddOn(calls, 20, ["echo a1", "echo a2"]),
+        new ScriptAddOn(calls, 10, ["echo b1"]),
+        new ScriptAddOn(calls, 20, ["echo c1"])
+      );
+      expect(calls).toStrictEqual(["echo a1;echo a2", "echo b1", "echo c1"]);
+      expect(starter.orderedLines).toStrictEqual([
+        "echo b1",
+        "echo a1",
+        "echo a2",
+        "echo c1",
+      ]);
+    });
+
+    test("synthesizes the Launch Template as expected", () => {
+      const { stack, starter } = withAddOnsFixtures();
       starter.withAddOns(new TestAddOn());
       const template = Template.fromStack(stack);
       template.hasResourceProperties("AWS::EC2::LaunchTemplate", {
@@ -191,6 +339,12 @@ describe("Starter", () => {
           },
         },
       });
+    });
+
+    test("synthesizes the IAM Role as expected", () => {
+      const { stack, starter } = withAddOnsFixtures();
+      starter.withAddOns(new TestAddOn());
+      const template = Template.fromStack(stack);
       template.hasResourceProperties("AWS::IAM::Role", {
         ManagedPolicyArns: [
           {
@@ -205,6 +359,12 @@ describe("Starter", () => {
           },
         ],
       });
+    });
+
+    test("synthesizes the security group as expected", () => {
+      const { stack, vpc, starter } = withAddOnsFixtures();
+      starter.withAddOns(new TestAddOn());
+      const template = Template.fromStack(stack);
       template.hasResourceProperties("AWS::EC2::SecurityGroup", {
         SecurityGroupIngress: [
           {
@@ -215,7 +375,7 @@ describe("Starter", () => {
             ToPort: 22,
           },
         ],
-        VpcId: { Ref: "VPCB9E5F0B4" },
+        VpcId: stack.resolve(vpc.vpcId),
       });
     });
   });
