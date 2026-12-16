@@ -4,7 +4,7 @@
 
 ### BaseDomain <a name="BaseDomain" id="shady-island.networking.BaseDomain"></a>
 
-- *Implements:* <a href="#shady-island.networking.IDomain">IDomain</a>
+- *Implements:* constructs.IConstruct, constructs.IDependable, <a href="#shady-island.networking.IDomain">IDomain</a>
 
 A DNS domain and its wildcard X.509 certificate.
 
@@ -182,6 +182,8 @@ The fully-qualified domain name of the hosted zone.
 
 
 ### CrossAccountDelegationDomain <a name="CrossAccountDelegationDomain" id="shady-island.networking.CrossAccountDelegationDomain"></a>
+
+- *Implements:* constructs.IConstruct, constructs.IDependable, <a href="#shady-island.networking.IDomain">IDomain</a>
 
 Provides a domain using delegation from a parent zone in another account.
 
@@ -361,6 +363,8 @@ The fully-qualified domain name of the hosted zone.
 
 
 ### DelegationDomain <a name="DelegationDomain" id="shady-island.networking.DelegationDomain"></a>
+
+- *Implements:* constructs.IConstruct, constructs.IDependable, <a href="#shady-island.networking.IDomain">IDomain</a>
 
 Provides a domain using delegation from a parent zone in the same account.
 
@@ -554,7 +558,7 @@ The fully-qualified domain name of the hosted zone.
 
 ### ElasticIp <a name="ElasticIp" id="shady-island.networking.ElasticIp"></a>
 
-- *Implements:* <a href="#shady-island.networking.IElasticIp">IElasticIp</a>
+- *Implements:* constructs.IConstruct, constructs.IDependable, aws-cdk-lib.IResource, aws-cdk-lib.interfaces.IEnvironmentAware, <a href="#shady-island.networking.IElasticIp">IElasticIp</a>
 
 An EC2 Elastic IP address.
 
@@ -923,6 +927,8 @@ The IPv4 address.
 
 ### ExistingZoneDomain <a name="ExistingZoneDomain" id="shady-island.networking.ExistingZoneDomain"></a>
 
+- *Implements:* constructs.IConstruct, constructs.IDependable, <a href="#shady-island.networking.IDomain">IDomain</a>
+
 Provides a domain using an existing hosted zone.
 
 This construct will create a new wildcard ACM certificate using the existing
@@ -1137,7 +1143,7 @@ The fully-qualified domain name of the hosted zone.
 
 ### NetworkInterface <a name="NetworkInterface" id="shady-island.networking.NetworkInterface"></a>
 
-- *Implements:* <a href="#shady-island.networking.INetworkInterface">INetworkInterface</a>
+- *Implements:* constructs.IConstruct, constructs.IDependable, aws-cdk-lib.IResource, aws-cdk-lib.interfaces.IEnvironmentAware, <a href="#shady-island.networking.INetworkInterface">INetworkInterface</a>, aws-cdk-lib.aws_ec2.IConnectable
 
 A Network Interface.
 
@@ -1469,7 +1475,7 @@ The subnet of this Network Interface.
 
 ### SecretHttpHeader <a name="SecretHttpHeader" id="shady-island.networking.SecretHttpHeader"></a>
 
-- *Implements:* <a href="#shady-island.networking.ISecretHttpHeader">ISecretHttpHeader</a>
+- *Implements:* constructs.IConstruct, constructs.IDependable, <a href="#shady-island.networking.ISecretHttpHeader">ISecretHttpHeader</a>
 
 Configure a secret header an ALB can require for every request.
 
@@ -1712,6 +1718,8 @@ The Secrets Manager secret that contains the name and value of the header.
 
 
 ### SingletonLaunchTemplate <a name="SingletonLaunchTemplate" id="shady-island.networking.SingletonLaunchTemplate"></a>
+
+- *Implements:* constructs.IConstruct, constructs.IDependable, aws-cdk-lib.IResource, aws-cdk-lib.interfaces.IEnvironmentAware, aws-cdk-lib.aws_ec2.ILaunchTemplate, aws-cdk-lib.interfaces.aws_ec2.ILaunchTemplateRef, aws-cdk-lib.aws_iam.IGrantable, aws-cdk-lib.aws_ec2.IConnectable
 
 A launch template bound to a single Elastic Network Interface.
 
@@ -2223,6 +2231,8 @@ Uniquely identifies this class.
 ---
 
 ### WebLoadBalancing <a name="WebLoadBalancing" id="shady-island.networking.WebLoadBalancing"></a>
+
+- *Implements:* constructs.IConstruct, constructs.IDependable
 
 A utility for creating a public-facing Application Load Balancer.
 
