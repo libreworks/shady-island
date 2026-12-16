@@ -320,6 +320,9 @@ export class PostgresqlDatabase extends BaseDatabase {
       SCHEMA_NAME: schemaName || "",
       DB_ENCODING: encoding,
     };
+    if (props.resetPasswords) {
+      environment.RESET_PASSWORDS = "true";
+    }
     if (props.locale) {
       environment.DB_LOCALE = props.locale;
     }

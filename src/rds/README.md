@@ -27,3 +27,22 @@ CREATE USER IF NOT EXISTS '${username from readerSecret}'@'%' IDENTIFIED BY ${pa
 GRANT SELECT, SHOW VIEW ON example_db.* TO '${username from ownerSecret}'@'%';
 FLUSH PRIVILEGES;
 ```
+
+## Restoring from a snapshot
+
+By default, database users that already exist are left alone. Users in a database restored from a snapshot still have their original passwords, which won't match newly generated secrets. Set `resetPasswords` to change them to match. It works with both `MysqlDatabase` and `PostgresqlDatabase`.
+
+```typescript
+const db = MysqlDatabase.forClusterFromSnapshot(this, "Database", cluster, {
+  databaseName: "example_db",
+  resetPasswords: true,
+});
+```
+
+This runs the following statement for each user after creating it:
+
+```sql
+ALTER USER '${username}'@'%' IDENTIFIED BY ${password};
+```
+
+Passwords are changed every time the trigger runs, such as after an upgrade of this library. Avoid this option if several secrets share a username on the same server, since only the last password applied will work.

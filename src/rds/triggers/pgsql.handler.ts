@@ -27,6 +27,7 @@ const databaseName = process.env.DB_NAME!;
 const encoding = process.env.DB_ENCODING || "UTF8";
 const locale = process.env.DB_LOCALE;
 const schemaName = process.env.SCHEMA_NAME;
+const resetPasswords = process.env.RESET_PASSWORDS === "true";
 
 const secretsManagerClient = new SecretsManagerClient({});
 const ownerSecretArns = parseJsonArrayFromEnv("OWNER_SECRETS");
@@ -106,6 +107,13 @@ const handler: Handler = async () => {
     console.log(`About to create user: ${login.username}`);
     await serverClient.createRole(login);
     console.log(`User created: ${login.username}`);
+
+    // The method above doesn't modify a user that already exists.
+    if (resetPasswords) {
+      console.log(`About to change password of user: ${login.username}`);
+      await serverClient.changePassword(login);
+      console.log(`Password changed: ${login.username}`);
+    }
   }
 
   // The schema is named after its owner unless a name was provided.
