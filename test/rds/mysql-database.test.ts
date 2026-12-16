@@ -338,6 +338,31 @@ describe("MysqlDatabase", () => {
     });
   });
 
+  describe("resetPasswords", () => {
+    test.each([
+      [undefined, Match.absent()],
+      [false, Match.absent()],
+      [true, "true"],
+    ])("%s synthesizes as expected", (resetPasswords, expected) => {
+      const cluster = new DatabaseCluster(stack, "Cluster", {
+        engine: DatabaseClusterEngine.auroraMysql({
+          version: AuroraMysqlEngineVersion.VER_3_02_1,
+        }),
+        vpc,
+        writer: ClusterInstance.provisioned("writer"),
+        credentials: Credentials.fromSecret(adminSecret),
+      });
+      MysqlDatabase.forCluster(stack, "MyDb", cluster, {
+        databaseName,
+        resetPasswords,
+      });
+      Template.fromStack(stack).hasResourceProperties("AWS::Lambda::Function", {
+        Description: "Creates a schema and possibly some secondary users",
+        Environment: { Variables: { RESET_PASSWORDS: expected } },
+      });
+    });
+  });
+
   describe("#forDatabaseCluster", () => {
     test("works as expected with defaults", () => {
       let cluster = new DatabaseCluster(stack, "Cluster", {

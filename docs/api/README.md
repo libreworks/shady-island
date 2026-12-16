@@ -14,7 +14,7 @@ The following submodules are available:
 
 ### AssignOnLaunch <a name="AssignOnLaunch" id="shady-island.AssignOnLaunch"></a>
 
-- *Implements:* <a href="#shady-island.IAssignOnLaunch">IAssignOnLaunch</a>
+- *Implements:* constructs.IConstruct, constructs.IDependable, <a href="#shady-island.IAssignOnLaunch">IAssignOnLaunch</a>
 
 Enables the "assignIpv6AddressOnCreation" attribute on selected subnets.
 
@@ -187,7 +187,7 @@ The chosen subnets for address assignment on ENI launch.
 
 ### BaseDatabase <a name="BaseDatabase" id="shady-island.BaseDatabase"></a>
 
-- *Implements:* <a href="#shady-island.IDatabase">IDatabase</a>
+- *Implements:* constructs.IConstruct, constructs.IDependable, <a href="#shady-island.IDatabase">IDatabase</a>
 
 A database.
 
@@ -418,7 +418,7 @@ You can further customize when the trigger fires using `executeAfter`.
 
 ### CidrContext <a name="CidrContext" id="shady-island.CidrContext"></a>
 
-- *Implements:* <a href="#shady-island.ICidrContext">ICidrContext</a>
+- *Implements:* constructs.IConstruct, constructs.IDependable, <a href="#shady-island.ICidrContext">ICidrContext</a>
 
 Allocates IPv6 CIDRs and routes for subnets in a VPC.
 
@@ -577,6 +577,8 @@ The IPv6-enabled VPC.
 
 
 ### ContextLoadingStage <a name="ContextLoadingStage" id="shady-island.ContextLoadingStage"></a>
+
+- *Implements:* constructs.IConstruct, constructs.IDependable
 
 A Stage that can load context values from a JSON file.
 
@@ -890,6 +892,8 @@ The default region for all resources defined within this stage.
 
 
 ### DeploymentTierStage <a name="DeploymentTierStage" id="shady-island.DeploymentTierStage"></a>
+
+- *Implements:* constructs.IConstruct, constructs.IDependable
 
 A Stage whose stacks are part of a single deployment tier.
 
@@ -1228,7 +1232,7 @@ public readonly tier: Tier;
 
 ### EncryptedFileSystem <a name="EncryptedFileSystem" id="shady-island.EncryptedFileSystem"></a>
 
-- *Implements:* <a href="#shady-island.IEncryptedFileSystem">IEncryptedFileSystem</a>
+- *Implements:* constructs.IConstruct, constructs.IDependable, <a href="#shady-island.IEncryptedFileSystem">IEncryptedFileSystem</a>
 
 An EncryptedFileSystem.
 
@@ -1399,7 +1403,7 @@ The KMS encryption key.
 
 ### EncryptedLogGroup <a name="EncryptedLogGroup" id="shady-island.EncryptedLogGroup"></a>
 
-- *Implements:* <a href="#shady-island.IEncryptedLogGroup">IEncryptedLogGroup</a>
+- *Implements:* constructs.IConstruct, constructs.IDependable, <a href="#shady-island.IEncryptedLogGroup">IEncryptedLogGroup</a>
 
 A log group encrypted by a KMS customer managed key.
 
@@ -1564,7 +1568,7 @@ The log group.
 
 ### FargateTask <a name="FargateTask" id="shady-island.FargateTask"></a>
 
-- *Implements:* <a href="#shady-island.IFargateTask">IFargateTask</a>
+- *Implements:* constructs.IConstruct, constructs.IDependable, <a href="#shady-island.IFargateTask">IFargateTask</a>, aws-cdk-lib.aws_ec2.IConnectable
 
 An ECS Fargate Task.
 
@@ -1809,6 +1813,8 @@ The task definition that can be launched.
 
 
 ### MysqlDatabase <a name="MysqlDatabase" id="shady-island.MysqlDatabase"></a>
+
+- *Implements:* constructs.IConstruct, constructs.IDependable, <a href="#shady-island.IDatabase">IDatabase</a>
 
 A MySQL database.
 
@@ -2315,6 +2321,8 @@ You can further customize when the trigger fires using `executeAfter`.
 
 ### PostgresqlDatabase <a name="PostgresqlDatabase" id="shady-island.PostgresqlDatabase"></a>
 
+- *Implements:* constructs.IConstruct, constructs.IDependable, <a href="#shady-island.IDatabase">IDatabase</a>
+
 A PostgreSQL database.
 
 #### Initializers <a name="Initializers" id="shady-island.PostgresqlDatabase.Initializer"></a>
@@ -2820,7 +2828,7 @@ You can further customize when the trigger fires using `executeAfter`.
 
 ### RunnableFargateTask <a name="RunnableFargateTask" id="shady-island.RunnableFargateTask"></a>
 
-- *Implements:* <a href="#shady-island.IRunnableFargateTask">IRunnableFargateTask</a>
+- *Implements:* constructs.IConstruct, constructs.IDependable, <a href="#shady-island.IRunnableFargateTask">IRunnableFargateTask</a>
 
 An RunnableFargateTask construct.
 
@@ -2990,6 +2998,8 @@ The FargateTaskDefinition in this construct.
 
 
 ### Workload <a name="Workload" id="shady-island.Workload"></a>
+
+- *Implements:* constructs.IConstruct, constructs.IDependable
 
 A collection of Stacks in an Environment representing a deployment Tier.
 
@@ -3438,6 +3448,7 @@ const baseDatabaseOptions: BaseDatabaseOptions = { ... }
 | **Name** | **Type** | **Description** |
 | --- | --- | --- |
 | <code><a href="#shady-island.BaseDatabaseOptions.property.databaseName">databaseName</a></code> | <code>string</code> | The name of the database/catalog to create. |
+| <code><a href="#shady-island.BaseDatabaseOptions.property.resetPasswords">resetPasswords</a></code> | <code>boolean</code> | Whether to change the passwords of existing database users to match their secrets. |
 | <code><a href="#shady-island.BaseDatabaseOptions.property.securityGroup">securityGroup</a></code> | <code>aws-cdk-lib.aws_ec2.ISecurityGroup</code> | The security group for the Lambda function. |
 | <code><a href="#shady-island.BaseDatabaseOptions.property.vpcSubnets">vpcSubnets</a></code> | <code>aws-cdk-lib.aws_ec2.SubnetSelection</code> | The type of subnets in the VPC where the Lambda function will run. |
 
@@ -3452,6 +3463,27 @@ public readonly databaseName: string;
 - *Type:* string
 
 The name of the database/catalog to create.
+
+---
+
+##### `resetPasswords`<sup>Optional</sup> <a name="resetPasswords" id="shady-island.BaseDatabaseOptions.property.resetPasswords"></a>
+
+```typescript
+public readonly resetPasswords: boolean;
+```
+
+- *Type:* boolean
+- *Default:* false
+
+Whether to change the passwords of existing database users to match their secrets.
+
+By default, users that already exist are left alone. Enable this option
+when restoring from a snapshot, where users still have the passwords from
+the original database.
+
+This applies every time the trigger runs, not only the first. Avoid this
+option if several secrets share a username on the same server, since only
+the last password applied will work.
 
 ---
 
@@ -3498,6 +3530,7 @@ const baseDatabaseProps: BaseDatabaseProps = { ... }
 | **Name** | **Type** | **Description** |
 | --- | --- | --- |
 | <code><a href="#shady-island.BaseDatabaseProps.property.databaseName">databaseName</a></code> | <code>string</code> | The name of the database/catalog to create. |
+| <code><a href="#shady-island.BaseDatabaseProps.property.resetPasswords">resetPasswords</a></code> | <code>boolean</code> | Whether to change the passwords of existing database users to match their secrets. |
 | <code><a href="#shady-island.BaseDatabaseProps.property.securityGroup">securityGroup</a></code> | <code>aws-cdk-lib.aws_ec2.ISecurityGroup</code> | The security group for the Lambda function. |
 | <code><a href="#shady-island.BaseDatabaseProps.property.vpcSubnets">vpcSubnets</a></code> | <code>aws-cdk-lib.aws_ec2.SubnetSelection</code> | The type of subnets in the VPC where the Lambda function will run. |
 | <code><a href="#shady-island.BaseDatabaseProps.property.adminSecret">adminSecret</a></code> | <code>aws-cdk-lib.aws_secretsmanager.ISecret</code> | A Secrets Manager secret that contains administrative credentials. |
@@ -3516,6 +3549,27 @@ public readonly databaseName: string;
 - *Type:* string
 
 The name of the database/catalog to create.
+
+---
+
+##### `resetPasswords`<sup>Optional</sup> <a name="resetPasswords" id="shady-island.BaseDatabaseProps.property.resetPasswords"></a>
+
+```typescript
+public readonly resetPasswords: boolean;
+```
+
+- *Type:* boolean
+- *Default:* false
+
+Whether to change the passwords of existing database users to match their secrets.
+
+By default, users that already exist are left alone. Enable this option
+when restoring from a snapshot, where users still have the passwords from
+the original database.
+
+This applies every time the trigger runs, not only the first. Avoid this
+option if several secrets share a username on the same server, since only
+the last password applied will work.
 
 ---
 
@@ -5090,6 +5144,7 @@ const mysqlDatabaseForClusterOptions: MysqlDatabaseForClusterOptions = { ... }
 | <code><a href="#shady-island.MysqlDatabaseForClusterOptions.property.characterSet">characterSet</a></code> | <code>string</code> | The database default character set to use. |
 | <code><a href="#shady-island.MysqlDatabaseForClusterOptions.property.collation">collation</a></code> | <code>string</code> | The database default collation to use. |
 | <code><a href="#shady-island.MysqlDatabaseForClusterOptions.property.databaseName">databaseName</a></code> | <code>string</code> | The name of the database/catalog to create. |
+| <code><a href="#shady-island.MysqlDatabaseForClusterOptions.property.resetPasswords">resetPasswords</a></code> | <code>boolean</code> | Whether to change the passwords of existing database users to match their secrets. |
 | <code><a href="#shady-island.MysqlDatabaseForClusterOptions.property.securityGroup">securityGroup</a></code> | <code>aws-cdk-lib.aws_ec2.ISecurityGroup</code> | The security group for the Lambda function. |
 | <code><a href="#shady-island.MysqlDatabaseForClusterOptions.property.vpcSubnets">vpcSubnets</a></code> | <code>aws-cdk-lib.aws_ec2.SubnetSelection</code> | The type of subnets in the VPC where the Lambda function will run. |
 | <code><a href="#shady-island.MysqlDatabaseForClusterOptions.property.adminSecret">adminSecret</a></code> | <code>aws-cdk-lib.aws_secretsmanager.ISecret</code> | A Secrets Manager secret that contains administrative credentials. |
@@ -5154,6 +5209,27 @@ The name of the database/catalog to create.
 
 ---
 
+##### `resetPasswords`<sup>Optional</sup> <a name="resetPasswords" id="shady-island.MysqlDatabaseForClusterOptions.property.resetPasswords"></a>
+
+```typescript
+public readonly resetPasswords: boolean;
+```
+
+- *Type:* boolean
+- *Default:* false
+
+Whether to change the passwords of existing database users to match their secrets.
+
+By default, users that already exist are left alone. Enable this option
+when restoring from a snapshot, where users still have the passwords from
+the original database.
+
+This applies every time the trigger runs, not only the first. Avoid this
+option if several secrets share a username on the same server, since only
+the last password applied will work.
+
+---
+
 ##### `securityGroup`<sup>Optional</sup> <a name="securityGroup" id="shady-island.MysqlDatabaseForClusterOptions.property.securityGroup"></a>
 
 ```typescript
@@ -5212,6 +5288,7 @@ const mysqlDatabaseForServerlessClusterOptions: MysqlDatabaseForServerlessCluste
 | <code><a href="#shady-island.MysqlDatabaseForServerlessClusterOptions.property.characterSet">characterSet</a></code> | <code>string</code> | The database default character set to use. |
 | <code><a href="#shady-island.MysqlDatabaseForServerlessClusterOptions.property.collation">collation</a></code> | <code>string</code> | The database default collation to use. |
 | <code><a href="#shady-island.MysqlDatabaseForServerlessClusterOptions.property.databaseName">databaseName</a></code> | <code>string</code> | The name of the database/catalog to create. |
+| <code><a href="#shady-island.MysqlDatabaseForServerlessClusterOptions.property.resetPasswords">resetPasswords</a></code> | <code>boolean</code> | Whether to change the passwords of existing database users to match their secrets. |
 | <code><a href="#shady-island.MysqlDatabaseForServerlessClusterOptions.property.securityGroup">securityGroup</a></code> | <code>aws-cdk-lib.aws_ec2.ISecurityGroup</code> | The security group for the Lambda function. |
 | <code><a href="#shady-island.MysqlDatabaseForServerlessClusterOptions.property.vpcSubnets">vpcSubnets</a></code> | <code>aws-cdk-lib.aws_ec2.SubnetSelection</code> | The type of subnets in the VPC where the Lambda function will run. |
 | <code><a href="#shady-island.MysqlDatabaseForServerlessClusterOptions.property.adminSecret">adminSecret</a></code> | <code>aws-cdk-lib.aws_secretsmanager.ISecret</code> | A Secrets Manager secret that contains administrative credentials. |
@@ -5274,6 +5351,27 @@ public readonly databaseName: string;
 - *Type:* string
 
 The name of the database/catalog to create.
+
+---
+
+##### `resetPasswords`<sup>Optional</sup> <a name="resetPasswords" id="shady-island.MysqlDatabaseForServerlessClusterOptions.property.resetPasswords"></a>
+
+```typescript
+public readonly resetPasswords: boolean;
+```
+
+- *Type:* boolean
+- *Default:* false
+
+Whether to change the passwords of existing database users to match their secrets.
+
+By default, users that already exist are left alone. Enable this option
+when restoring from a snapshot, where users still have the passwords from
+the original database.
+
+This applies every time the trigger runs, not only the first. Avoid this
+option if several secrets share a username on the same server, since only
+the last password applied will work.
 
 ---
 
@@ -5412,6 +5510,7 @@ const mysqlDatabaseProps: MysqlDatabaseProps = { ... }
 | **Name** | **Type** | **Description** |
 | --- | --- | --- |
 | <code><a href="#shady-island.MysqlDatabaseProps.property.databaseName">databaseName</a></code> | <code>string</code> | The name of the database/catalog to create. |
+| <code><a href="#shady-island.MysqlDatabaseProps.property.resetPasswords">resetPasswords</a></code> | <code>boolean</code> | Whether to change the passwords of existing database users to match their secrets. |
 | <code><a href="#shady-island.MysqlDatabaseProps.property.securityGroup">securityGroup</a></code> | <code>aws-cdk-lib.aws_ec2.ISecurityGroup</code> | The security group for the Lambda function. |
 | <code><a href="#shady-island.MysqlDatabaseProps.property.vpcSubnets">vpcSubnets</a></code> | <code>aws-cdk-lib.aws_ec2.SubnetSelection</code> | The type of subnets in the VPC where the Lambda function will run. |
 | <code><a href="#shady-island.MysqlDatabaseProps.property.adminSecret">adminSecret</a></code> | <code>aws-cdk-lib.aws_secretsmanager.ISecret</code> | A Secrets Manager secret that contains administrative credentials. |
@@ -5433,6 +5532,27 @@ public readonly databaseName: string;
 - *Type:* string
 
 The name of the database/catalog to create.
+
+---
+
+##### `resetPasswords`<sup>Optional</sup> <a name="resetPasswords" id="shady-island.MysqlDatabaseProps.property.resetPasswords"></a>
+
+```typescript
+public readonly resetPasswords: boolean;
+```
+
+- *Type:* boolean
+- *Default:* false
+
+Whether to change the passwords of existing database users to match their secrets.
+
+By default, users that already exist are left alone. Enable this option
+when restoring from a snapshot, where users still have the passwords from
+the original database.
+
+This applies every time the trigger runs, not only the first. Avoid this
+option if several secrets share a username on the same server, since only
+the last password applied will work.
 
 ---
 
@@ -5578,6 +5698,7 @@ const postgresqlDatabaseForClusterOptions: PostgresqlDatabaseForClusterOptions =
 | <code><a href="#shady-island.PostgresqlDatabaseForClusterOptions.property.locale">locale</a></code> | <code>string</code> | The database default locale to use. |
 | <code><a href="#shady-island.PostgresqlDatabaseForClusterOptions.property.schemaName">schemaName</a></code> | <code>string</code> | The name of the schema to create. |
 | <code><a href="#shady-island.PostgresqlDatabaseForClusterOptions.property.databaseName">databaseName</a></code> | <code>string</code> | The name of the database/catalog to create. |
+| <code><a href="#shady-island.PostgresqlDatabaseForClusterOptions.property.resetPasswords">resetPasswords</a></code> | <code>boolean</code> | Whether to change the passwords of existing database users to match their secrets. |
 | <code><a href="#shady-island.PostgresqlDatabaseForClusterOptions.property.securityGroup">securityGroup</a></code> | <code>aws-cdk-lib.aws_ec2.ISecurityGroup</code> | The security group for the Lambda function. |
 | <code><a href="#shady-island.PostgresqlDatabaseForClusterOptions.property.vpcSubnets">vpcSubnets</a></code> | <code>aws-cdk-lib.aws_ec2.SubnetSelection</code> | The type of subnets in the VPC where the Lambda function will run. |
 | <code><a href="#shady-island.PostgresqlDatabaseForClusterOptions.property.adminSecret">adminSecret</a></code> | <code>aws-cdk-lib.aws_secretsmanager.ISecret</code> | A Secrets Manager secret that contains administrative credentials. |
@@ -5667,6 +5788,27 @@ The name of the database/catalog to create.
 
 ---
 
+##### `resetPasswords`<sup>Optional</sup> <a name="resetPasswords" id="shady-island.PostgresqlDatabaseForClusterOptions.property.resetPasswords"></a>
+
+```typescript
+public readonly resetPasswords: boolean;
+```
+
+- *Type:* boolean
+- *Default:* false
+
+Whether to change the passwords of existing database users to match their secrets.
+
+By default, users that already exist are left alone. Enable this option
+when restoring from a snapshot, where users still have the passwords from
+the original database.
+
+This applies every time the trigger runs, not only the first. Avoid this
+option if several secrets share a username on the same server, since only
+the last password applied will work.
+
+---
+
 ##### `securityGroup`<sup>Optional</sup> <a name="securityGroup" id="shady-island.PostgresqlDatabaseForClusterOptions.property.securityGroup"></a>
 
 ```typescript
@@ -5727,6 +5869,7 @@ const postgresqlDatabaseForServerlessClusterOptions: PostgresqlDatabaseForServer
 | <code><a href="#shady-island.PostgresqlDatabaseForServerlessClusterOptions.property.locale">locale</a></code> | <code>string</code> | The database default locale to use. |
 | <code><a href="#shady-island.PostgresqlDatabaseForServerlessClusterOptions.property.schemaName">schemaName</a></code> | <code>string</code> | The name of the schema to create. |
 | <code><a href="#shady-island.PostgresqlDatabaseForServerlessClusterOptions.property.databaseName">databaseName</a></code> | <code>string</code> | The name of the database/catalog to create. |
+| <code><a href="#shady-island.PostgresqlDatabaseForServerlessClusterOptions.property.resetPasswords">resetPasswords</a></code> | <code>boolean</code> | Whether to change the passwords of existing database users to match their secrets. |
 | <code><a href="#shady-island.PostgresqlDatabaseForServerlessClusterOptions.property.securityGroup">securityGroup</a></code> | <code>aws-cdk-lib.aws_ec2.ISecurityGroup</code> | The security group for the Lambda function. |
 | <code><a href="#shady-island.PostgresqlDatabaseForServerlessClusterOptions.property.vpcSubnets">vpcSubnets</a></code> | <code>aws-cdk-lib.aws_ec2.SubnetSelection</code> | The type of subnets in the VPC where the Lambda function will run. |
 | <code><a href="#shady-island.PostgresqlDatabaseForServerlessClusterOptions.property.adminSecret">adminSecret</a></code> | <code>aws-cdk-lib.aws_secretsmanager.ISecret</code> | A Secrets Manager secret that contains administrative credentials. |
@@ -5814,6 +5957,27 @@ public readonly databaseName: string;
 - *Type:* string
 
 The name of the database/catalog to create.
+
+---
+
+##### `resetPasswords`<sup>Optional</sup> <a name="resetPasswords" id="shady-island.PostgresqlDatabaseForServerlessClusterOptions.property.resetPasswords"></a>
+
+```typescript
+public readonly resetPasswords: boolean;
+```
+
+- *Type:* boolean
+- *Default:* false
+
+Whether to change the passwords of existing database users to match their secrets.
+
+By default, users that already exist are left alone. Enable this option
+when restoring from a snapshot, where users still have the passwords from
+the original database.
+
+This applies every time the trigger runs, not only the first. Avoid this
+option if several secrets share a username on the same server, since only
+the last password applied will work.
 
 ---
 
@@ -5979,6 +6143,7 @@ const postgresqlDatabaseProps: PostgresqlDatabaseProps = { ... }
 | **Name** | **Type** | **Description** |
 | --- | --- | --- |
 | <code><a href="#shady-island.PostgresqlDatabaseProps.property.databaseName">databaseName</a></code> | <code>string</code> | The name of the database/catalog to create. |
+| <code><a href="#shady-island.PostgresqlDatabaseProps.property.resetPasswords">resetPasswords</a></code> | <code>boolean</code> | Whether to change the passwords of existing database users to match their secrets. |
 | <code><a href="#shady-island.PostgresqlDatabaseProps.property.securityGroup">securityGroup</a></code> | <code>aws-cdk-lib.aws_ec2.ISecurityGroup</code> | The security group for the Lambda function. |
 | <code><a href="#shady-island.PostgresqlDatabaseProps.property.vpcSubnets">vpcSubnets</a></code> | <code>aws-cdk-lib.aws_ec2.SubnetSelection</code> | The type of subnets in the VPC where the Lambda function will run. |
 | <code><a href="#shady-island.PostgresqlDatabaseProps.property.adminSecret">adminSecret</a></code> | <code>aws-cdk-lib.aws_secretsmanager.ISecret</code> | A Secrets Manager secret that contains administrative credentials. |
@@ -6002,6 +6167,27 @@ public readonly databaseName: string;
 - *Type:* string
 
 The name of the database/catalog to create.
+
+---
+
+##### `resetPasswords`<sup>Optional</sup> <a name="resetPasswords" id="shady-island.PostgresqlDatabaseProps.property.resetPasswords"></a>
+
+```typescript
+public readonly resetPasswords: boolean;
+```
+
+- *Type:* boolean
+- *Default:* false
+
+Whether to change the passwords of existing database users to match their secrets.
+
+By default, users that already exist are left alone. Enable this option
+when restoring from a snapshot, where users still have the passwords from
+the original database.
+
+This applies every time the trigger runs, not only the first. Avoid this
+option if several secrets share a username on the same server, since only
+the last password applied will work.
 
 ---
 

@@ -303,6 +303,9 @@ export class MysqlDatabase extends BaseDatabase {
       DB_NAME: this.databaseName,
       DB_CHARACTER_SET: characterSet,
     };
+    if (props.resetPasswords) {
+      environment.RESET_PASSWORDS = "true";
+    }
     if (props.collation) {
       environment.DB_COLLATION = props.collation;
     }

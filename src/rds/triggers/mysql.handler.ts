@@ -14,6 +14,7 @@ const adminSecretArn = process.env.ADMIN_SECRET_ARN!;
 const databaseName = process.env.DB_NAME!;
 const characterSet = process.env.DB_CHARACTER_SET! || "utf8mb4";
 const collation = process.env.DB_COLLATION;
+const resetPasswords = process.env.RESET_PASSWORDS === "true";
 
 const secretsManagerClient = new SecretsManagerClient({});
 const ownerSecretArns = parseJsonArrayFromEnv("OWNER_SECRETS");
@@ -30,6 +31,15 @@ async function createUser(
   console.log(`About to create user: ${user}`);
   await connection.execute(createUserSql, [password]);
   console.log(`User created: ${user}`);
+
+  // The statement above doesn't modify a user that already exists.
+  if (resetPasswords) {
+    console.log(`About to change password of user: ${user}`);
+    await connection.execute(
+      `ALTER USER ${user} IDENTIFIED BY ${escapedPassword}`
+    );
+    console.log(`Password changed: ${user}`);
+  }
 }
 
 async function applyGrant(

@@ -31,6 +31,7 @@ const project = new awscdk.AwsCdkConstructLibrary({
   githubOptions: {
     projenCredentials: github.GithubCredentials.fromApp({}),
     pullRequestLintOptions: {
+      trigger: github.PullRequestLintTrigger.PULL_REQUEST,
       semanticTitleOptions: {
         types: ["feat", "fix", "chore", "docs"],
       },

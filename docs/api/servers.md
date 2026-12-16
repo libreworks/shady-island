@@ -4,7 +4,7 @@
 
 ### UbuntuLinuxBastion <a name="UbuntuLinuxBastion" id="shady-island.servers.UbuntuLinuxBastion"></a>
 
-- *Implements:* aws-cdk-lib.aws_ec2.IConnectable, aws-cdk-lib.aws_iam.IGrantable
+- *Implements:* constructs.IConstruct, constructs.IDependable, aws-cdk-lib.aws_ec2.IConnectable, aws-cdk-lib.aws_iam.IGrantable
 
 A bastion host running Ubuntu GNU/Linux with an instance firewall.
 

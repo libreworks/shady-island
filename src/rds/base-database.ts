@@ -73,6 +73,21 @@ export interface BaseDatabaseOptions {
    * @default - a new security group is created
    */
   readonly securityGroup?: ISecurityGroup;
+  /**
+   * Whether to change the passwords of existing database users to match their
+   * secrets.
+   *
+   * By default, users that already exist are left alone. Enable this option
+   * when restoring from a snapshot, where users still have the passwords from
+   * the original database.
+   *
+   * This applies every time the trigger runs, not only the first. Avoid this
+   * option if several secrets share a username on the same server, since only
+   * the last password applied will work.
+   *
+   * @default - false
+   */
+  readonly resetPasswords?: boolean;
 }
 
 /**

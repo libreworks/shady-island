@@ -4,7 +4,7 @@
 
 ### BaseDockerProject <a name="BaseDockerProject" id="shady-island.automation.BaseDockerProject"></a>
 
-- *Implements:* aws-cdk-lib.IResource
+- *Implements:* constructs.IConstruct, constructs.IDependable, aws-cdk-lib.IResource, aws-cdk-lib.interfaces.IEnvironmentAware
 
 The base for Linux-based Docker build projects.
 
@@ -245,6 +245,8 @@ The stack in which this resource is defined.
 
 ### ContainerImagePipeline <a name="ContainerImagePipeline" id="shady-island.automation.ContainerImagePipeline"></a>
 
+- *Implements:* constructs.IConstruct, constructs.IDependable
+
 Allows images pushed to an ECR repo to trigger updates to an ECS service.
 
 This construct produces a CodePipeline pipeline using the "ECR Source"
@@ -405,6 +407,8 @@ The CodePipeline pipeline.
 
 
 ### FunctionCodeUpdater <a name="FunctionCodeUpdater" id="shady-island.automation.FunctionCodeUpdater"></a>
+
+- *Implements:* constructs.IConstruct, constructs.IDependable
 
 Automates deployments of Lambda function code.
 
@@ -573,6 +577,8 @@ The tree node.
 
 
 ### LinuxDockerBuildProject <a name="LinuxDockerBuildProject" id="shady-island.automation.LinuxDockerBuildProject"></a>
+
+- *Implements:* constructs.IConstruct, constructs.IDependable, aws-cdk-lib.IResource, aws-cdk-lib.interfaces.IEnvironmentAware
 
 Sets up a standardized Docker build project.
 
@@ -821,6 +827,8 @@ The stack in which this resource is defined.
 
 
 ### LinuxDockerManifestProject <a name="LinuxDockerManifestProject" id="shady-island.automation.LinuxDockerManifestProject"></a>
+
+- *Implements:* constructs.IConstruct, constructs.IDependable, aws-cdk-lib.IResource, aws-cdk-lib.interfaces.IEnvironmentAware
 
 Sets up a standardized Docker manifest build project.
 

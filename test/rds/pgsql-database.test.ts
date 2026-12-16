@@ -396,6 +396,32 @@ describe("PostgresqlDatabase", () => {
     });
   });
 
+  describe("resetPasswords", () => {
+    test.each([
+      [undefined, Match.absent()],
+      [false, Match.absent()],
+      [true, "true"],
+    ])("%s synthesizes as expected", (resetPasswords, expected) => {
+      const cluster = new DatabaseCluster(stack, "Cluster", {
+        engine: DatabaseClusterEngine.auroraPostgres({
+          version: AuroraPostgresEngineVersion.VER_11_19,
+        }),
+        vpc,
+        writer: ClusterInstance.provisioned("writer"),
+        credentials: Credentials.fromSecret(adminSecret),
+      });
+      PostgresqlDatabase.forCluster(stack, "MyDb", cluster, {
+        databaseName,
+        ownerSecret: new Secret(stack, "OwnerSecret", {}),
+        resetPasswords,
+      });
+      Template.fromStack(stack).hasResourceProperties("AWS::Lambda::Function", {
+        Description: "Creates a schema and possibly some secondary users",
+        Environment: { Variables: { RESET_PASSWORDS: expected } },
+      });
+    });
+  });
+
   describe("#forDatabaseCluster", () => {
     test("works as expected with defaults", () => {
       let cluster = new DatabaseCluster(stack, "Cluster", {

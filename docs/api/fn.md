@@ -4,6 +4,8 @@
 
 ### FailedInvocations <a name="FailedInvocations" id="shady-island.fn.FailedInvocations"></a>
 
+- *Implements:* constructs.IConstruct, constructs.IDependable
+
 A dead-letter queue for Lambda invocations that failed, and an alarm for it.
 
 Async invocations and stream event sources send their failure records here.
