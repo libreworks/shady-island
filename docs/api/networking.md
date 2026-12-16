@@ -49,6 +49,7 @@ dash `--`.
 | --- | --- |
 | <code><a href="#shady-island.networking.BaseDomain.toString">toString</a></code> | Returns a string representation of this construct. |
 | <code><a href="#shady-island.networking.BaseDomain.with">with</a></code> | Applies one or more mixins to this construct. |
+| <code><a href="#shady-island.networking.BaseDomain.addEndpoint">addEndpoint</a></code> | Adds a named endpoint to this domain, such as a website or an API. |
 
 ---
 
@@ -78,6 +79,26 @@ constructs.
 - *Type:* ...constructs.IMixin[]
 
 The mixins to apply.
+
+---
+
+##### `addEndpoint` <a name="addEndpoint" id="shady-island.networking.BaseDomain.addEndpoint"></a>
+
+```typescript
+public addEndpoint(name: string, options?: DomainEndpointOptions): DomainEndpoint
+```
+
+Adds a named endpoint to this domain, such as a website or an API.
+
+###### `name`<sup>Required</sup> <a name="name" id="shady-island.networking.BaseDomain.addEndpoint.parameter.name"></a>
+
+- *Type:* string
+
+---
+
+###### `options`<sup>Optional</sup> <a name="options" id="shady-island.networking.BaseDomain.addEndpoint.parameter.options"></a>
+
+- *Type:* <a href="#shady-island.networking.DomainEndpointOptions">DomainEndpointOptions</a>
 
 ---
 
@@ -230,6 +251,7 @@ new networking.CrossAccountDelegationDomain(scope: Construct, id: string, props:
 | --- | --- |
 | <code><a href="#shady-island.networking.CrossAccountDelegationDomain.toString">toString</a></code> | Returns a string representation of this construct. |
 | <code><a href="#shady-island.networking.CrossAccountDelegationDomain.with">with</a></code> | Applies one or more mixins to this construct. |
+| <code><a href="#shady-island.networking.CrossAccountDelegationDomain.addEndpoint">addEndpoint</a></code> | Adds a named endpoint to this domain, such as a website or an API. |
 
 ---
 
@@ -259,6 +281,26 @@ constructs.
 - *Type:* ...constructs.IMixin[]
 
 The mixins to apply.
+
+---
+
+##### `addEndpoint` <a name="addEndpoint" id="shady-island.networking.CrossAccountDelegationDomain.addEndpoint"></a>
+
+```typescript
+public addEndpoint(name: string, options?: DomainEndpointOptions): DomainEndpoint
+```
+
+Adds a named endpoint to this domain, such as a website or an API.
+
+###### `name`<sup>Required</sup> <a name="name" id="shady-island.networking.CrossAccountDelegationDomain.addEndpoint.parameter.name"></a>
+
+- *Type:* string
+
+---
+
+###### `options`<sup>Optional</sup> <a name="options" id="shady-island.networking.CrossAccountDelegationDomain.addEndpoint.parameter.options"></a>
+
+- *Type:* <a href="#shady-island.networking.DomainEndpointOptions">DomainEndpointOptions</a>
 
 ---
 
@@ -411,6 +453,7 @@ new networking.DelegationDomain(scope: Construct, id: string, props: DelegationD
 | --- | --- |
 | <code><a href="#shady-island.networking.DelegationDomain.toString">toString</a></code> | Returns a string representation of this construct. |
 | <code><a href="#shady-island.networking.DelegationDomain.with">with</a></code> | Applies one or more mixins to this construct. |
+| <code><a href="#shady-island.networking.DelegationDomain.addEndpoint">addEndpoint</a></code> | Adds a named endpoint to this domain, such as a website or an API. |
 | <code><a href="#shady-island.networking.DelegationDomain.applyRemovalPolicy">applyRemovalPolicy</a></code> | *No description.* |
 
 ---
@@ -441,6 +484,26 @@ constructs.
 - *Type:* ...constructs.IMixin[]
 
 The mixins to apply.
+
+---
+
+##### `addEndpoint` <a name="addEndpoint" id="shady-island.networking.DelegationDomain.addEndpoint"></a>
+
+```typescript
+public addEndpoint(name: string, options?: DomainEndpointOptions): DomainEndpoint
+```
+
+Adds a named endpoint to this domain, such as a website or an API.
+
+###### `name`<sup>Required</sup> <a name="name" id="shady-island.networking.DelegationDomain.addEndpoint.parameter.name"></a>
+
+- *Type:* string
+
+---
+
+###### `options`<sup>Optional</sup> <a name="options" id="shady-island.networking.DelegationDomain.addEndpoint.parameter.options"></a>
+
+- *Type:* <a href="#shady-island.networking.DomainEndpointOptions">DomainEndpointOptions</a>
 
 ---
 
@@ -552,6 +615,354 @@ public readonly name: string;
 - *Type:* string
 
 The fully-qualified domain name of the hosted zone.
+
+---
+
+
+### DomainEndpoint <a name="DomainEndpoint" id="shady-island.networking.DomainEndpoint"></a>
+
+- *Implements:* constructs.IConstruct, constructs.IDependable
+
+A named endpoint inside a domain, such as a website or an API.
+
+An endpoint always has a hostname inside its domain. It can also have custom
+hostnames in domains that someone else controls, along with the certificates
+that contain them. This construct is the parent of the Route 53 records that
+direct traffic to the resource serving the endpoint.
+
+#### Initializers <a name="Initializers" id="shady-island.networking.DomainEndpoint.Initializer"></a>
+
+```typescript
+import { networking } from 'shady-island'
+
+new networking.DomainEndpoint(scope: Construct, id: string, props: DomainEndpointProps)
+```
+
+| **Name** | **Type** | **Description** |
+| --- | --- | --- |
+| <code><a href="#shady-island.networking.DomainEndpoint.Initializer.parameter.scope">scope</a></code> | <code>constructs.Construct</code> | - The scope in which to define this construct. |
+| <code><a href="#shady-island.networking.DomainEndpoint.Initializer.parameter.id">id</a></code> | <code>string</code> | - The scoped construct ID. |
+| <code><a href="#shady-island.networking.DomainEndpoint.Initializer.parameter.props">props</a></code> | <code><a href="#shady-island.networking.DomainEndpointProps">DomainEndpointProps</a></code> | - Initialization properties for this construct. |
+
+---
+
+##### `scope`<sup>Required</sup> <a name="scope" id="shady-island.networking.DomainEndpoint.Initializer.parameter.scope"></a>
+
+- *Type:* constructs.Construct
+
+The scope in which to define this construct.
+
+---
+
+##### `id`<sup>Required</sup> <a name="id" id="shady-island.networking.DomainEndpoint.Initializer.parameter.id"></a>
+
+- *Type:* string
+
+The scoped construct ID.
+
+---
+
+##### `props`<sup>Required</sup> <a name="props" id="shady-island.networking.DomainEndpoint.Initializer.parameter.props"></a>
+
+- *Type:* <a href="#shady-island.networking.DomainEndpointProps">DomainEndpointProps</a>
+
+Initialization properties for this construct.
+
+---
+
+#### Methods <a name="Methods" id="Methods"></a>
+
+| **Name** | **Description** |
+| --- | --- |
+| <code><a href="#shady-island.networking.DomainEndpoint.toString">toString</a></code> | Returns a string representation of this construct. |
+| <code><a href="#shady-island.networking.DomainEndpoint.with">with</a></code> | Applies one or more mixins to this construct. |
+| <code><a href="#shady-island.networking.DomainEndpoint.pointTo">pointTo</a></code> | Creates the DNS records that direct traffic to a target. |
+
+---
+
+##### `toString` <a name="toString" id="shady-island.networking.DomainEndpoint.toString"></a>
+
+```typescript
+public toString(): string
+```
+
+Returns a string representation of this construct.
+
+##### `with` <a name="with" id="shady-island.networking.DomainEndpoint.with"></a>
+
+```typescript
+public with(mixins: ...IMixin[]): IConstruct
+```
+
+Applies one or more mixins to this construct.
+
+Mixins are applied in order. The list of constructs is captured at the
+start of the call, so constructs added by a mixin will not be visited.
+Use multiple `with()` calls if subsequent mixins should apply to added
+constructs.
+
+###### `mixins`<sup>Required</sup> <a name="mixins" id="shady-island.networking.DomainEndpoint.with.parameter.mixins"></a>
+
+- *Type:* ...constructs.IMixin[]
+
+The mixins to apply.
+
+---
+
+##### `pointTo` <a name="pointTo" id="shady-island.networking.DomainEndpoint.pointTo"></a>
+
+```typescript
+public pointTo(target: RecordTarget, options?: PointToOptions): void
+```
+
+Creates the DNS records that direct traffic to a target.
+
+This method only creates records for the FQDN, not for any aliases. You can
+use this endpoint as the scope of any other records, like a TXT record.
+
+###### `target`<sup>Required</sup> <a name="target" id="shady-island.networking.DomainEndpoint.pointTo.parameter.target"></a>
+
+- *Type:* aws-cdk-lib.aws_route53.RecordTarget
+
+The resource or values to which the records will point.
+
+---
+
+###### `options`<sup>Optional</sup> <a name="options" id="shady-island.networking.DomainEndpoint.pointTo.parameter.options"></a>
+
+- *Type:* <a href="#shady-island.networking.PointToOptions">PointToOptions</a>
+
+The DNS record options.
+
+---
+
+#### Static Functions <a name="Static Functions" id="Static Functions"></a>
+
+| **Name** | **Description** |
+| --- | --- |
+| <code><a href="#shady-island.networking.DomainEndpoint.isConstruct">isConstruct</a></code> | Checks if `x` is a construct. |
+| <code><a href="#shady-island.networking.DomainEndpoint.fromContext">fromContext</a></code> | Creates an endpoint using custom hostnames and certificates from context. |
+
+---
+
+##### `isConstruct` <a name="isConstruct" id="shady-island.networking.DomainEndpoint.isConstruct"></a>
+
+```typescript
+import { networking } from 'shady-island'
+
+networking.DomainEndpoint.isConstruct(x: any)
+```
+
+Checks if `x` is a construct.
+
+Use this method instead of `instanceof` to properly detect `Construct`
+instances, even when the construct library is symlinked.
+
+Explanation: in JavaScript, multiple copies of the `constructs` library on
+disk are seen as independent, completely different libraries. As a
+consequence, the class `Construct` in each copy of the `constructs` library
+is seen as a different class, and an instance of one class will not test as
+`instanceof` the other class. `npm install` will not create installations
+like this, but users may manually symlink construct libraries together or
+use a monorepo tool: in those cases, multiple copies of the `constructs`
+library can be accidentally installed, and `instanceof` will behave
+unpredictably. It is safest to avoid using `instanceof`, and using
+this type-testing method instead.
+
+###### `x`<sup>Required</sup> <a name="x" id="shady-island.networking.DomainEndpoint.isConstruct.parameter.x"></a>
+
+- *Type:* any
+
+Any object.
+
+---
+
+##### `fromContext` <a name="fromContext" id="shady-island.networking.DomainEndpoint.fromContext"></a>
+
+```typescript
+import { networking } from 'shady-island'
+
+networking.DomainEndpoint.fromContext(scope: Construct, id: string, options: DomainEndpointContextOptions)
+```
+
+Creates an endpoint using custom hostnames and certificates from context.
+
+For an endpoint whose hostname is www.example.com, this method looks for
+these context values, all of which are optional:
+
+- "CustomDomain-www.example.com" – The aliases, either as an array or a
+  comma-separated string.
+- "CustomCertificate-www.example.com" – The ARN of the ACM certificate in
+  the same region as the stack.
+- "CustomEdgeCertificate-www.example.com" – The ARN of the ACM certificate
+  in us-east-1.
+
+###### `scope`<sup>Required</sup> <a name="scope" id="shady-island.networking.DomainEndpoint.fromContext.parameter.scope"></a>
+
+- *Type:* constructs.Construct
+
+The scope in which to define this construct.
+
+---
+
+###### `id`<sup>Required</sup> <a name="id" id="shady-island.networking.DomainEndpoint.fromContext.parameter.id"></a>
+
+- *Type:* string
+
+The scoped construct ID.
+
+---
+
+###### `options`<sup>Required</sup> <a name="options" id="shady-island.networking.DomainEndpoint.fromContext.parameter.options"></a>
+
+- *Type:* <a href="#shady-island.networking.DomainEndpointContextOptions">DomainEndpointContextOptions</a>
+
+The domain and the name of the endpoint.
+
+---
+
+#### Properties <a name="Properties" id="Properties"></a>
+
+| **Name** | **Type** | **Description** |
+| --- | --- | --- |
+| <code><a href="#shady-island.networking.DomainEndpoint.property.node">node</a></code> | <code>constructs.Node</code> | The tree node. |
+| <code><a href="#shady-island.networking.DomainEndpoint.property.aliases">aliases</a></code> | <code>string[]</code> | Any custom hostnames in addition to the FQDN. |
+| <code><a href="#shady-island.networking.DomainEndpoint.property.canonicalName">canonicalName</a></code> | <code>string</code> | The first alias, otherwise the FQDN. |
+| <code><a href="#shady-island.networking.DomainEndpoint.property.certificate">certificate</a></code> | <code>aws-cdk-lib.aws_certificatemanager.ICertificate</code> | The certificate for this endpoint, in the same region as the stack. |
+| <code><a href="#shady-island.networking.DomainEndpoint.property.domain">domain</a></code> | <code><a href="#shady-island.networking.IDomain">IDomain</a></code> | The domain that contains this endpoint. |
+| <code><a href="#shady-island.networking.DomainEndpoint.property.edgeCertificate">edgeCertificate</a></code> | <code>aws-cdk-lib.aws_certificatemanager.ICertificate</code> | The certificate for a CloudFront distribution (always in us-east-1). |
+| <code><a href="#shady-island.networking.DomainEndpoint.property.fqdn">fqdn</a></code> | <code>string</code> | The fully-qualified domain name of this endpoint inside the domain. |
+| <code><a href="#shady-island.networking.DomainEndpoint.property.hostnames">hostnames</a></code> | <code>string[]</code> | All hostnames for this endpoint: the FQDN followed by any aliases. |
+| <code><a href="#shady-island.networking.DomainEndpoint.property.regionalCertificates">regionalCertificates</a></code> | <code>aws-cdk-lib.aws_certificatemanager.ICertificate[]</code> | The certificates for a load balancer, in the same region as the stack. |
+| <code><a href="#shady-island.networking.DomainEndpoint.property.urls">urls</a></code> | <code>string[]</code> | The HTTPS URLs for all hostnames of this endpoint. |
+
+---
+
+##### `node`<sup>Required</sup> <a name="node" id="shady-island.networking.DomainEndpoint.property.node"></a>
+
+```typescript
+public readonly node: Node;
+```
+
+- *Type:* constructs.Node
+
+The tree node.
+
+---
+
+##### `aliases`<sup>Required</sup> <a name="aliases" id="shady-island.networking.DomainEndpoint.property.aliases"></a>
+
+```typescript
+public readonly aliases: string[];
+```
+
+- *Type:* string[]
+
+Any custom hostnames in addition to the FQDN.
+
+---
+
+##### `canonicalName`<sup>Required</sup> <a name="canonicalName" id="shady-island.networking.DomainEndpoint.property.canonicalName"></a>
+
+```typescript
+public readonly canonicalName: string;
+```
+
+- *Type:* string
+
+The first alias, otherwise the FQDN.
+
+---
+
+##### `certificate`<sup>Required</sup> <a name="certificate" id="shady-island.networking.DomainEndpoint.property.certificate"></a>
+
+```typescript
+public readonly certificate: ICertificate;
+```
+
+- *Type:* aws-cdk-lib.aws_certificatemanager.ICertificate
+
+The certificate for this endpoint, in the same region as the stack.
+
+This is the custom certificate if there is one, otherwise the wildcard
+certificate of the domain.
+
+---
+
+##### `domain`<sup>Required</sup> <a name="domain" id="shady-island.networking.DomainEndpoint.property.domain"></a>
+
+```typescript
+public readonly domain: IDomain;
+```
+
+- *Type:* <a href="#shady-island.networking.IDomain">IDomain</a>
+
+The domain that contains this endpoint.
+
+---
+
+##### `edgeCertificate`<sup>Required</sup> <a name="edgeCertificate" id="shady-island.networking.DomainEndpoint.property.edgeCertificate"></a>
+
+```typescript
+public readonly edgeCertificate: ICertificate;
+```
+
+- *Type:* aws-cdk-lib.aws_certificatemanager.ICertificate
+
+The certificate for a CloudFront distribution (always in us-east-1).
+
+---
+
+##### `fqdn`<sup>Required</sup> <a name="fqdn" id="shady-island.networking.DomainEndpoint.property.fqdn"></a>
+
+```typescript
+public readonly fqdn: string;
+```
+
+- *Type:* string
+
+The fully-qualified domain name of this endpoint inside the domain.
+
+---
+
+##### `hostnames`<sup>Required</sup> <a name="hostnames" id="shady-island.networking.DomainEndpoint.property.hostnames"></a>
+
+```typescript
+public readonly hostnames: string[];
+```
+
+- *Type:* string[]
+
+All hostnames for this endpoint: the FQDN followed by any aliases.
+
+---
+
+##### `regionalCertificates`<sup>Required</sup> <a name="regionalCertificates" id="shady-island.networking.DomainEndpoint.property.regionalCertificates"></a>
+
+```typescript
+public readonly regionalCertificates: ICertificate[];
+```
+
+- *Type:* aws-cdk-lib.aws_certificatemanager.ICertificate[]
+
+The certificates for a load balancer, in the same region as the stack.
+
+The wildcard certificate of the domain is first, followed by the custom
+certificate if there is one. Both can match the same hostname, but the
+wildcard certificate is always included because ACM only renews a
+certificate automatically while an AWS resource is using it.
+
+---
+
+##### `urls`<sup>Required</sup> <a name="urls" id="shady-island.networking.DomainEndpoint.property.urls"></a>
+
+```typescript
+public readonly urls: string[];
+```
+
+- *Type:* string[]
+
+The HTTPS URLs for all hostnames of this endpoint.
 
 ---
 
@@ -974,6 +1385,7 @@ new networking.ExistingZoneDomain(scope: Construct, id: string, props: ExistingZ
 | --- | --- |
 | <code><a href="#shady-island.networking.ExistingZoneDomain.toString">toString</a></code> | Returns a string representation of this construct. |
 | <code><a href="#shady-island.networking.ExistingZoneDomain.with">with</a></code> | Applies one or more mixins to this construct. |
+| <code><a href="#shady-island.networking.ExistingZoneDomain.addEndpoint">addEndpoint</a></code> | Adds a named endpoint to this domain, such as a website or an API. |
 
 ---
 
@@ -1003,6 +1415,26 @@ constructs.
 - *Type:* ...constructs.IMixin[]
 
 The mixins to apply.
+
+---
+
+##### `addEndpoint` <a name="addEndpoint" id="shady-island.networking.ExistingZoneDomain.addEndpoint"></a>
+
+```typescript
+public addEndpoint(name: string, options?: DomainEndpointOptions): DomainEndpoint
+```
+
+Adds a named endpoint to this domain, such as a website or an API.
+
+###### `name`<sup>Required</sup> <a name="name" id="shady-island.networking.ExistingZoneDomain.addEndpoint.parameter.name"></a>
+
+- *Type:* string
+
+---
+
+###### `options`<sup>Optional</sup> <a name="options" id="shady-island.networking.ExistingZoneDomain.addEndpoint.parameter.options"></a>
+
+- *Type:* <a href="#shady-island.networking.DomainEndpointOptions">DomainEndpointOptions</a>
 
 ---
 
@@ -2678,6 +3110,224 @@ The hosted zone that contains records for this domain.
 
 ---
 
+### DomainEndpointContextOptions <a name="DomainEndpointContextOptions" id="shady-island.networking.DomainEndpointContextOptions"></a>
+
+Options for creating an endpoint from context values.
+
+#### Initializer <a name="Initializer" id="shady-island.networking.DomainEndpointContextOptions.Initializer"></a>
+
+```typescript
+import { networking } from 'shady-island'
+
+const domainEndpointContextOptions: networking.DomainEndpointContextOptions = { ... }
+```
+
+#### Properties <a name="Properties" id="Properties"></a>
+
+| **Name** | **Type** | **Description** |
+| --- | --- | --- |
+| <code><a href="#shady-island.networking.DomainEndpointContextOptions.property.domain">domain</a></code> | <code><a href="#shady-island.networking.IDomain">IDomain</a></code> | The domain that contains this endpoint. |
+| <code><a href="#shady-island.networking.DomainEndpointContextOptions.property.name">name</a></code> | <code>string</code> | The name of this endpoint inside the domain (e.g. "www"). |
+
+---
+
+##### `domain`<sup>Required</sup> <a name="domain" id="shady-island.networking.DomainEndpointContextOptions.property.domain"></a>
+
+```typescript
+public readonly domain: IDomain;
+```
+
+- *Type:* <a href="#shady-island.networking.IDomain">IDomain</a>
+
+The domain that contains this endpoint.
+
+---
+
+##### `name`<sup>Required</sup> <a name="name" id="shady-island.networking.DomainEndpointContextOptions.property.name"></a>
+
+```typescript
+public readonly name: string;
+```
+
+- *Type:* string
+
+The name of this endpoint inside the domain (e.g. "www").
+
+---
+
+### DomainEndpointOptions <a name="DomainEndpointOptions" id="shady-island.networking.DomainEndpointOptions"></a>
+
+Options for adding an endpoint to a domain.
+
+#### Initializer <a name="Initializer" id="shady-island.networking.DomainEndpointOptions.Initializer"></a>
+
+```typescript
+import { networking } from 'shady-island'
+
+const domainEndpointOptions: networking.DomainEndpointOptions = { ... }
+```
+
+#### Properties <a name="Properties" id="Properties"></a>
+
+| **Name** | **Type** | **Description** |
+| --- | --- | --- |
+| <code><a href="#shady-island.networking.DomainEndpointOptions.property.aliases">aliases</a></code> | <code>string[]</code> | Any custom hostnames in addition to the one inside the domain. |
+| <code><a href="#shady-island.networking.DomainEndpointOptions.property.certificate">certificate</a></code> | <code>aws-cdk-lib.aws_certificatemanager.ICertificate</code> | The certificate for this endpoint, in the same region as the stack. |
+| <code><a href="#shady-island.networking.DomainEndpointOptions.property.edgeCertificate">edgeCertificate</a></code> | <code>aws-cdk-lib.aws_certificatemanager.ICertificate</code> | The certificate for a CloudFront distribution, which must be in us-east-1. |
+
+---
+
+##### `aliases`<sup>Optional</sup> <a name="aliases" id="shady-island.networking.DomainEndpointOptions.property.aliases"></a>
+
+```typescript
+public readonly aliases: string[];
+```
+
+- *Type:* string[]
+- *Default:* no custom hostnames
+
+Any custom hostnames in addition to the one inside the domain.
+
+Each one must be unique and in lowercase.
+
+Whoever controls the DNS for these hostnames is responsible for creating
+the records that point to this endpoint (e.g. a CNAME record).
+
+---
+
+##### `certificate`<sup>Optional</sup> <a name="certificate" id="shady-island.networking.DomainEndpointOptions.property.certificate"></a>
+
+```typescript
+public readonly certificate: ICertificate;
+```
+
+- *Type:* aws-cdk-lib.aws_certificatemanager.ICertificate
+- *Default:* the wildcard certificate of the domain if there are no aliases
+
+The certificate for this endpoint, in the same region as the stack.
+
+It should contain the hostname inside the domain as well as all of the
+aliases. If there are any aliases, you must provide this certificate, the
+`edgeCertificate`, or both.
+
+---
+
+##### `edgeCertificate`<sup>Optional</sup> <a name="edgeCertificate" id="shady-island.networking.DomainEndpointOptions.property.edgeCertificate"></a>
+
+```typescript
+public readonly edgeCertificate: ICertificate;
+```
+
+- *Type:* aws-cdk-lib.aws_certificatemanager.ICertificate
+- *Default:* the certificate for this endpoint, if it is in us-east-1
+
+The certificate for a CloudFront distribution, which must be in us-east-1.
+
+It should contain the same hostnames as the `certificate` option.
+
+---
+
+### DomainEndpointProps <a name="DomainEndpointProps" id="shady-island.networking.DomainEndpointProps"></a>
+
+Constructor properties for DomainEndpoint.
+
+#### Initializer <a name="Initializer" id="shady-island.networking.DomainEndpointProps.Initializer"></a>
+
+```typescript
+import { networking } from 'shady-island'
+
+const domainEndpointProps: networking.DomainEndpointProps = { ... }
+```
+
+#### Properties <a name="Properties" id="Properties"></a>
+
+| **Name** | **Type** | **Description** |
+| --- | --- | --- |
+| <code><a href="#shady-island.networking.DomainEndpointProps.property.aliases">aliases</a></code> | <code>string[]</code> | Any custom hostnames in addition to the one inside the domain. |
+| <code><a href="#shady-island.networking.DomainEndpointProps.property.certificate">certificate</a></code> | <code>aws-cdk-lib.aws_certificatemanager.ICertificate</code> | The certificate for this endpoint, in the same region as the stack. |
+| <code><a href="#shady-island.networking.DomainEndpointProps.property.edgeCertificate">edgeCertificate</a></code> | <code>aws-cdk-lib.aws_certificatemanager.ICertificate</code> | The certificate for a CloudFront distribution, which must be in us-east-1. |
+| <code><a href="#shady-island.networking.DomainEndpointProps.property.domain">domain</a></code> | <code><a href="#shady-island.networking.IDomain">IDomain</a></code> | The domain that contains this endpoint. |
+| <code><a href="#shady-island.networking.DomainEndpointProps.property.name">name</a></code> | <code>string</code> | The name of this endpoint inside the domain (e.g. "www"). |
+
+---
+
+##### `aliases`<sup>Optional</sup> <a name="aliases" id="shady-island.networking.DomainEndpointProps.property.aliases"></a>
+
+```typescript
+public readonly aliases: string[];
+```
+
+- *Type:* string[]
+- *Default:* no custom hostnames
+
+Any custom hostnames in addition to the one inside the domain.
+
+Each one must be unique and in lowercase.
+
+Whoever controls the DNS for these hostnames is responsible for creating
+the records that point to this endpoint (e.g. a CNAME record).
+
+---
+
+##### `certificate`<sup>Optional</sup> <a name="certificate" id="shady-island.networking.DomainEndpointProps.property.certificate"></a>
+
+```typescript
+public readonly certificate: ICertificate;
+```
+
+- *Type:* aws-cdk-lib.aws_certificatemanager.ICertificate
+- *Default:* the wildcard certificate of the domain if there are no aliases
+
+The certificate for this endpoint, in the same region as the stack.
+
+It should contain the hostname inside the domain as well as all of the
+aliases. If there are any aliases, you must provide this certificate, the
+`edgeCertificate`, or both.
+
+---
+
+##### `edgeCertificate`<sup>Optional</sup> <a name="edgeCertificate" id="shady-island.networking.DomainEndpointProps.property.edgeCertificate"></a>
+
+```typescript
+public readonly edgeCertificate: ICertificate;
+```
+
+- *Type:* aws-cdk-lib.aws_certificatemanager.ICertificate
+- *Default:* the certificate for this endpoint, if it is in us-east-1
+
+The certificate for a CloudFront distribution, which must be in us-east-1.
+
+It should contain the same hostnames as the `certificate` option.
+
+---
+
+##### `domain`<sup>Required</sup> <a name="domain" id="shady-island.networking.DomainEndpointProps.property.domain"></a>
+
+```typescript
+public readonly domain: IDomain;
+```
+
+- *Type:* <a href="#shady-island.networking.IDomain">IDomain</a>
+
+The domain that contains this endpoint.
+
+---
+
+##### `name`<sup>Required</sup> <a name="name" id="shady-island.networking.DomainEndpointProps.property.name"></a>
+
+```typescript
+public readonly name: string;
+```
+
+- *Type:* string
+
+The name of this endpoint inside the domain (e.g. "www").
+
+This must be a single DNS label in lowercase, because a wildcard
+certificate doesn't match any deeper than that.
+
+---
+
 ### ElasticIpProps <a name="ElasticIpProps" id="shady-island.networking.ElasticIpProps"></a>
 
 Constructor properties for ElasticIp.
@@ -2962,6 +3612,55 @@ public readonly securityGroups: ISecurityGroup[];
 - *Default:* A new one is created
 
 The security groups to assign to the Network Interface.
+
+---
+
+### PointToOptions <a name="PointToOptions" id="shady-island.networking.PointToOptions"></a>
+
+Options for the DNS records of an endpoint.
+
+#### Initializer <a name="Initializer" id="shady-island.networking.PointToOptions.Initializer"></a>
+
+```typescript
+import { networking } from 'shady-island'
+
+const pointToOptions: networking.PointToOptions = { ... }
+```
+
+#### Properties <a name="Properties" id="Properties"></a>
+
+| **Name** | **Type** | **Description** |
+| --- | --- | --- |
+| <code><a href="#shady-island.networking.PointToOptions.property.dnsRecordType">dnsRecordType</a></code> | <code><a href="#shady-island.networking.DnsRecordType">DnsRecordType</a></code> | The type of DNS records to create. |
+| <code><a href="#shady-island.networking.PointToOptions.property.ttl">ttl</a></code> | <code>aws-cdk-lib.Duration</code> | The resource record cache time to live (TTL). |
+
+---
+
+##### `dnsRecordType`<sup>Optional</sup> <a name="dnsRecordType" id="shady-island.networking.PointToOptions.property.dnsRecordType"></a>
+
+```typescript
+public readonly dnsRecordType: DnsRecordType;
+```
+
+- *Type:* <a href="#shady-island.networking.DnsRecordType">DnsRecordType</a>
+- *Default:* DnsRecordType.A_AAAA
+
+The type of DNS records to create.
+
+---
+
+##### `ttl`<sup>Optional</sup> <a name="ttl" id="shady-island.networking.PointToOptions.property.ttl"></a>
+
+```typescript
+public readonly ttl: Duration;
+```
+
+- *Type:* aws-cdk-lib.Duration
+- *Default:* Duration.minutes(30)
+
+The resource record cache time to live (TTL).
+
+This value has no effect if the target is an alias.
 
 ---
 
@@ -4370,6 +5069,37 @@ public readonly props: {[ key: string ]: any};
 
 A DNS domain and its wildcard X.509 certificate.
 
+#### Methods <a name="Methods" id="Methods"></a>
+
+| **Name** | **Description** |
+| --- | --- |
+| <code><a href="#shady-island.networking.IDomain.addEndpoint">addEndpoint</a></code> | Adds a named endpoint to this domain, such as a website or an API. |
+
+---
+
+##### `addEndpoint` <a name="addEndpoint" id="shady-island.networking.IDomain.addEndpoint"></a>
+
+```typescript
+public addEndpoint(name: string, options?: DomainEndpointOptions): DomainEndpoint
+```
+
+Adds a named endpoint to this domain, such as a website or an API.
+
+###### `name`<sup>Required</sup> <a name="name" id="shady-island.networking.IDomain.addEndpoint.parameter.name"></a>
+
+- *Type:* string
+
+The name of the endpoint inside the domain (e.g. "www"). This is also the ID of the new construct.
+
+---
+
+###### `options`<sup>Optional</sup> <a name="options" id="shady-island.networking.IDomain.addEndpoint.parameter.options"></a>
+
+- *Type:* <a href="#shady-island.networking.DomainEndpointOptions">DomainEndpointOptions</a>
+
+The endpoint options.
+
+---
 
 #### Properties <a name="Properties" id="Properties"></a>
 
@@ -4701,6 +5431,49 @@ The value of the secret header.
 ---
 
 ## Enums <a name="Enums" id="Enums"></a>
+
+### DnsRecordType <a name="DnsRecordType" id="shady-island.networking.DnsRecordType"></a>
+
+The type of DNS records that direct traffic to the target of an endpoint.
+
+#### Members <a name="Members" id="Members"></a>
+
+| **Name** | **Description** |
+| --- | --- |
+| <code><a href="#shady-island.networking.DnsRecordType.A">A</a></code> | An A record. |
+| <code><a href="#shady-island.networking.DnsRecordType.AAAA">AAAA</a></code> | An AAAA record. |
+| <code><a href="#shady-island.networking.DnsRecordType.A_AAAA">A_AAAA</a></code> | Both an A and AAAA record. |
+| <code><a href="#shady-island.networking.DnsRecordType.CNAME">CNAME</a></code> | A CNAME record. |
+
+---
+
+##### `A` <a name="A" id="shady-island.networking.DnsRecordType.A"></a>
+
+An A record.
+
+---
+
+
+##### `AAAA` <a name="AAAA" id="shady-island.networking.DnsRecordType.AAAA"></a>
+
+An AAAA record.
+
+---
+
+
+##### `A_AAAA` <a name="A_AAAA" id="shady-island.networking.DnsRecordType.A_AAAA"></a>
+
+Both an A and AAAA record.
+
+---
+
+
+##### `CNAME` <a name="CNAME" id="shady-island.networking.DnsRecordType.CNAME"></a>
+
+A CNAME record.
+
+---
+
 
 ### InterfaceType <a name="InterfaceType" id="shady-island.networking.InterfaceType"></a>
 

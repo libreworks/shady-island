@@ -900,7 +900,7 @@ The add-ons to register.
 | **Name** | **Description** |
 | --- | --- |
 | <code><a href="#shady-island.configuration.Starter.forAutoScalingGroup">forAutoScalingGroup</a></code> | Create a Starter for an auto-scaling group. |
-| <code><a href="#shady-island.configuration.Starter.forInstance">forInstance</a></code> | Create a Starter for a single EC2 instance3. |
+| <code><a href="#shady-island.configuration.Starter.forInstance">forInstance</a></code> | Create a Starter for a single EC2 instance. |
 | <code><a href="#shady-island.configuration.Starter.forLaunchTemplate">forLaunchTemplate</a></code> | Create a Starter for a Launch Template. |
 
 ---
@@ -931,7 +931,7 @@ import { configuration } from 'shady-island'
 configuration.Starter.forInstance(instance: Instance)
 ```
 
-Create a Starter for a single EC2 instance3.
+Create a Starter for a single EC2 instance.
 
 ###### `instance`<sup>Required</sup> <a name="instance" id="shady-island.configuration.Starter.forInstance.parameter.instance"></a>
 

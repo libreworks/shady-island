@@ -7,6 +7,7 @@ These constructs and classes relate to networking: IP addresses, network interfa
   - `DelegationDomain` – A subdomain delegated from a parent hosted zone in the same account, with a wildcard certificate
   - `CrossAccountDelegationDomain` – A subdomain delegated from a parent hosted zone in another account, with a wildcard certificate
   - `ExistingZoneDomain` – An existing hosted zone, with a wildcard certificate
+  - `DomainEndpoint` – A named endpoint inside a domain, with optional custom hostnames and certificates
 - `ElasticIp` – An EC2 Elastic IP address
 - `NetworkInterface` – An Elastic Network Interface
 - `SingletonLaunchTemplate` – A launch template bound to a single Elastic Network Interface
@@ -35,7 +36,7 @@ Address.ipv4("10.0.0.0/33"); // throws an Error
 
 ## Domains
 
-Each of the domain constructs creates or uses a Route 53 hosted zone and creates a wildcard ACM certificate for it (e.g. `*.dev.example.com`), validated using DNS. Each one implements `IDomain`, which has three properties: `name`, `hostedZone`, and `certificate`.
+Each of the domain constructs creates or uses a Route 53 hosted zone and creates a wildcard ACM certificate for it (e.g. `*.dev.example.com`), validated using DNS. Each one implements `IDomain`, which has three properties: `name`, `hostedZone`, and `certificate`. It also has an `addEndpoint` method.
 
 This makes it easy to give a whole workload its own subdomain. The certificate can be used by load balancers and CloudFront distributions throughout the workload.
 
@@ -102,6 +103,220 @@ const domain = ExistingZoneDomain.fromDomainAttributes(stack, "Domain", {
   certificate,
 });
 ```
+
+### `.addEndpoint(name, options)`
+
+Every domain has an `addEndpoint` method, which creates a `DomainEndpoint` inside the domain. The name is also the construct ID.
+
+```typescript
+declare const domain: IDomain; // dev.example.com
+
+const api = domain.addEndpoint("api");
+// api.fqdn === "api.dev.example.com"
+// api.certificate === domain.certificate
+```
+
+## DomainEndpoint
+
+The `DomainEndpoint` construct represents a single website or API inside a domain. It keeps track of the hostnames and certificates for the endpoint.
+
+This is useful when you have custom domains whose DNS is outside AWS. The endpoint always has a hostname inside your domain (e.g. `www.dev.example.com`), and the external DNS zone can contain a CNAME record that points to it. You provide the custom hostnames as `aliases`, along with an ACM certificate that contains the hostname inside your domain _and_ all of the aliases. Each endpoint in a domain can have different aliases and certificates.
+
+```typescript
+import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
+import { Distribution } from "aws-cdk-lib/aws-cloudfront";
+import { RecordTarget } from "aws-cdk-lib/aws-route53";
+import { CloudFrontTarget } from "aws-cdk-lib/aws-route53-targets";
+
+const certificate = Certificate.fromCertificateArn(
+  stack,
+  "WwwCertificate",
+  "arn:aws:acm:us-east-1:123456789012:certificate/www"
+);
+
+const www = domain.addEndpoint("www", {
+  aliases: ["www.example.org"],
+  certificate,
+});
+
+const distribution = new Distribution(stack, "Distribution", {
+  defaultBehavior: { origin },
+  domainNames: www.hostnames,
+  certificate: www.edgeCertificate,
+});
+www.pointTo(RecordTarget.fromAlias(new CloudFrontTarget(distribution)));
+```
+
+The following properties are available for the hostnames:
+
+- `fqdn`: the hostname inside the domain
+- `aliases`: the custom hostnames
+- `hostnames`: the `fqdn` followed by the `aliases`
+- `canonicalName`: the first alias, or the `fqdn` if there aren't any
+- `urls`: the HTTPS URL of every hostname
+
+The name of the endpoint and its aliases must be in lowercase, because browsers use lowercase hostnames in the `Origin` header. Each alias must be a unique hostname, not a URL.
+
+A CNAME record can't exist at the apex of a zone. If one of the aliases is an apex domain (e.g. `example.org`), its DNS provider must support something equivalent, like an `ALIAS` record. Some DNS hosts call this an "ANAME" record.
+
+An endpoint and its records are in the same stack as the domain. If the domain is in a different stack than the resource serving the endpoint, use the constructor instead of `addEndpoint` to avoid a circular dependency between the stacks.
+
+```typescript
+import { DomainEndpoint } from "shady-island/lib/networking";
+
+const www = new DomainEndpoint(stack, "Www", { domain, name: "www" });
+```
+
+### Certificates
+
+There are three properties for certificates, depending on what serves the endpoint.
+
+- `certificate`: A single certificate, for resources like an API Gateway custom domain. This is the custom certificate, or the domain's wildcard certificate if you didn't provide one.
+- `regionalCertificates`: The domain's wildcard certificate followed by any custom certificate, for load balancers.
+- `edgeCertificate`: The certificate for CloudFront, which must be in `us-east-1`.
+
+If your stack is in `us-east-1`, the `edgeCertificate` is the same as the `certificate`. In any other region, or if the region of the stack is unknown, you must provide the `edgeCertificate` option. If you don't, reading the property throws an Error. You can ignore it if you don't use CloudFront.
+
+If there are any aliases, you must provide the `certificate` option, the `edgeCertificate` option, or both. An endpoint that's only served by CloudFront, like a static website in S3, just needs the `edgeCertificate`.
+
+```typescript
+declare const edgeCertificate: ICertificate; // in us-east-1
+
+const site = domain.addEndpoint("static", {
+  aliases: ["static.example.org"],
+  edgeCertificate,
+});
+// site.edgeCertificate === edgeCertificate
+// site.certificate throws an Error
+```
+
+In this case, reading `certificate` or `regionalCertificates` throws an Error, because the wildcard certificate doesn't contain the aliases. A load balancer behind CloudFront needs a certificate that contains the aliases if CloudFront forwards the `Host` header and uses the load balancer's own DNS name as the origin. If the wildcard certificate is enough for your load balancer, use `domain.certificate` instead.
+
+The `regionalCertificates` can include two certificates that match the same hostname. For example, `www.dev.example.com` matches both the wildcard certificate and the custom one. This is intentional: ACM only renews a DNS-validated certificate automatically while it's in use by another AWS service. If every endpoint used only its custom certificate, nothing would use the wildcard certificate, and it would eventually expire. Attaching it to the load balancer keeps it eligible for renewal.
+
+If you don't have a load balancer, make sure that something else uses the domain's wildcard certificate.
+
+The wildcard certificate must be in the same region as the endpoint's stack to be used there. If it isn't, reading `regionalCertificates` throws an Error, and so does reading `certificate` when there's no custom certificate.
+
+Several endpoints can share a load balancer. They all include the same wildcard certificate, so remove the duplicates.
+
+```typescript
+const web = new WebLoadBalancing(stack, "LoadBalancing", {
+  vpc,
+  certificates: [
+    ...new Set([...www.regionalCertificates, ...api.regionalCertificates]),
+  ],
+  requireKnownHostname: true,
+});
+```
+
+### `.pointTo(target, options)`
+
+The `pointTo` method creates the Route 53 records for the hostname inside the domain. It never creates records for the aliases. You can only call it once per endpoint.
+
+By default, it creates an `A` and an `AAAA` record, which requires an alias target. You can choose something else with the `dnsRecordType` option: `A`, `AAAA`, `A_AAAA`, or `CNAME`.
+
+```typescript
+import { Duration } from "aws-cdk-lib";
+import { DnsRecordType } from "shady-island/lib/networking";
+
+api.pointTo(RecordTarget.fromValues("api.example.net"), {
+  dnsRecordType: DnsRecordType.CNAME,
+  ttl: Duration.minutes(5),
+});
+```
+
+You can use the endpoint as the scope for any other records.
+
+```typescript
+import { TxtRecord } from "aws-cdk-lib/aws-route53";
+
+new TxtRecord(www, "Verification", {
+  zone: domain.hostedZone,
+  recordName: `${www.fqdn}.`,
+  values: ["example-site-verification=abc123"],
+});
+```
+
+### `DomainEndpoint.fromContext`
+
+The static `fromContext` method gets the aliases and certificates from context values, so you can change them without changing any code.
+
+```typescript
+const www = DomainEndpoint.fromContext(stack, "Www", { domain, name: "www" });
+```
+
+The name of each context value ends with the hostname inside the domain, in lowercase. All of them are optional, but at least one of the certificates is required if there are aliases.
+
+```json
+{
+  "CustomDomain-www.dev.example.com": "www.example.org,www.example.net",
+  "CustomCertificate-www.dev.example.com": "arn:aws:acm:us-east-2:123456789012:certificate/regional",
+  "CustomEdgeCertificate-www.dev.example.com": "arn:aws:acm:us-east-1:123456789012:certificate/edge"
+}
+```
+
+The `CustomDomain` value can be an array or a comma-separated string.
+
+### Example: Cross-Origin Requests
+
+Each endpoint knows all of its own URLs, so you can use one endpoint to configure another. In this example, the stack is in `us-east-1`. The `www` endpoint has its own alias and certificate, while the `api` endpoint uses the domain's wildcard certificate, which also keeps that certificate eligible for renewal. The CloudFront distribution for `api` uses the URLs of `www` as its allowed CORS origins, so pages served by `www` can make requests to `api`.
+
+```typescript
+import { ICertificate } from "aws-cdk-lib/aws-certificatemanager";
+import {
+  AllowedMethods,
+  CachePolicy,
+  Distribution,
+  IOrigin,
+  OriginRequestPolicy,
+  ResponseHeadersPolicy,
+} from "aws-cdk-lib/aws-cloudfront";
+import { RecordTarget } from "aws-cdk-lib/aws-route53";
+import { CloudFrontTarget } from "aws-cdk-lib/aws-route53-targets";
+
+declare const wwwCertificate: ICertificate; // in us-east-1
+declare const wwwOrigin: IOrigin;
+declare const apiOrigin: IOrigin;
+
+const www = domain.addEndpoint("www", {
+  aliases: ["www.example.org"],
+  certificate: wwwCertificate,
+});
+const api = domain.addEndpoint("api");
+
+const wwwDistribution = new Distribution(stack, "WwwDistribution", {
+  defaultBehavior: { origin: wwwOrigin },
+  domainNames: www.hostnames,
+  certificate: www.edgeCertificate,
+});
+www.pointTo(RecordTarget.fromAlias(new CloudFrontTarget(wwwDistribution)));
+
+const responseHeadersPolicy = new ResponseHeadersPolicy(stack, "ApiHeaders", {
+  corsBehavior: {
+    // ["https://www.dev.example.com", "https://www.example.org"]
+    accessControlAllowOrigins: www.urls,
+    accessControlAllowMethods: ["ALL"],
+    accessControlAllowHeaders: ["Authorization", "Content-Type"],
+    accessControlAllowCredentials: false,
+    originOverride: true,
+  },
+});
+const apiDistribution = new Distribution(stack, "ApiDistribution", {
+  defaultBehavior: {
+    origin: apiOrigin,
+    allowedMethods: AllowedMethods.ALLOW_ALL,
+    cachePolicy: CachePolicy.CACHING_DISABLED,
+    originRequestPolicy: OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+    responseHeadersPolicy,
+  },
+  domainNames: api.hostnames,
+  certificate: api.edgeCertificate,
+});
+api.pointTo(RecordTarget.fromAlias(new CloudFrontTarget(apiDistribution)));
+```
+
+CloudFront adds the CORS headers to the responses, but it still forwards preflight `OPTIONS` requests to the origin. The API must respond to them with a successful status.
 
 ## ElasticIp
 

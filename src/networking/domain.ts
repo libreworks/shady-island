@@ -13,6 +13,7 @@ import {
   ZoneDelegationRecord,
 } from "aws-cdk-lib/aws-route53";
 import { Construct, IConstruct } from "constructs";
+import { DomainEndpoint, DomainEndpointOptions } from "./domain-endpoint";
 
 /**
  * A DNS domain and its wildcard X.509 certificate.
@@ -32,6 +33,17 @@ export interface IDomain extends IConstruct {
    * The wildcard certificate for resources in this domain.
    */
   readonly certificate: ICertificate;
+
+  /**
+   * Adds a named endpoint to this domain, such as a website or an API.
+   *
+   * @param name - The name of the endpoint inside the domain (e.g. "www"). This
+   *   is also the ID of the new construct.
+   * @param options - The endpoint options.
+   *
+   * @returns The new endpoint
+   */
+  addEndpoint(name: string, options?: DomainEndpointOptions): DomainEndpoint;
 }
 
 /**
@@ -41,6 +53,13 @@ export abstract class BaseDomain extends Construct implements IDomain {
   public abstract readonly name: string;
   public abstract readonly hostedZone: IHostedZone;
   public abstract readonly certificate: ICertificate;
+
+  public addEndpoint(
+    name: string,
+    options?: DomainEndpointOptions
+  ): DomainEndpoint {
+    return new DomainEndpoint(this, name, { ...options, domain: this, name });
+  }
 }
 
 /**
@@ -263,7 +282,7 @@ export class ExistingZoneDomain extends BaseDomain {
     id: string,
     attrs: DomainAttributes
   ): IDomain {
-    class Import extends Construct implements IDomain {
+    class Import extends BaseDomain {
       public readonly hostedZone = attrs.hostedZone;
       public readonly certificate = attrs.certificate;
 
