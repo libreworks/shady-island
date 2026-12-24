@@ -440,6 +440,31 @@ describe("DelegationDomain", () => {
       });
     });
   });
+
+  describe("#applyRemovalPolicy", () => {
+    test("applies to the hosted zone, record, and certificate", () => {
+      const parentHostedZone = PublicHostedZone.fromPublicHostedZoneAttributes(
+        stack,
+        "Parent",
+        { zoneName: "example.net", hostedZoneId: "Z123456" }
+      );
+      const obj = new DelegationDomain(stack, "Domain", {
+        subdomain: "widgets",
+        parentHostedZone,
+      });
+
+      obj.applyRemovalPolicy(RemovalPolicy.RETAIN);
+
+      const template = Template.fromStack(stack);
+      const retained = {
+        UpdateReplacePolicy: "Retain",
+        DeletionPolicy: "Retain",
+      };
+      template.hasResource("AWS::Route53::HostedZone", retained);
+      template.hasResource("AWS::Route53::RecordSet", retained);
+      template.hasResource("AWS::CertificateManager::Certificate", retained);
+    });
+  });
 });
 
 describe("ExistingZoneDomain", () => {
