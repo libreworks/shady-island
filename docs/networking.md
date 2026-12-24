@@ -4,9 +4,8 @@ These constructs and classes relate to networking: IP addresses, network interfa
 
 - `Address` – A class that represents an IPv4 or IPv6 address (or range of addresses)
 - Domains
-  - `DelegationDomain` – A subdomain delegated from a parent hosted zone in the same account, with a wildcard certificate
-  - `CrossAccountDelegationDomain` – A subdomain delegated from a parent hosted zone in another account, with a wildcard certificate
-  - `ExistingZoneDomain` – An existing hosted zone, with a wildcard certificate
+  - `Domain` – A hosted zone with a wildcard certificate
+  - `DomainZone` – The source of the hosted zone for a `Domain`: an existing one, or a new one delegated from a parent zone
   - `DomainEndpoint` – A named endpoint inside a domain, with optional custom hostnames and certificates
 - `ElasticIp` – An EC2 Elastic IP address
 - `NetworkInterface` – An Elastic Network Interface
@@ -36,36 +35,40 @@ Address.ipv4("10.0.0.0/33"); // throws an Error
 
 ## Domains
 
-Each of the domain constructs creates or uses a Route 53 hosted zone and creates a wildcard ACM certificate for it (e.g. `*.dev.example.com`), validated using DNS. Each one implements `IDomain`, which has three properties: `name`, `hostedZone`, and `certificate`. It also has an `addEndpoint` method.
+The `Domain` construct creates or uses a Route 53 hosted zone and creates a wildcard ACM certificate for it (e.g. `*.dev.example.com`), validated using DNS. It implements `IDomain`, which has three properties: `name`, `hostedZone`, and `certificate`. It also has an `addEndpoint` method.
 
 This makes it easy to give a whole workload its own subdomain. The certificate can be used by load balancers and CloudFront distributions throughout the workload.
 
-### `DelegationDomain`
+The `zone` property determines where the hosted zone comes from. Use one of the static methods of `DomainZone` to provide it.
 
-You can use the `DelegationDomain` construct to create a new hosted zone for a subdomain when the parent hosted zone is in the same AWS account. It also creates the `NS` record in the parent zone.
+### `DomainZone.fromDelegation(options)`
+
+Creates a new hosted zone for a subdomain when the parent hosted zone is in the same AWS account. It also creates the `NS` record in the parent zone.
 
 ```typescript
 import { PublicHostedZone } from "aws-cdk-lib/aws-route53";
-import { DelegationDomain } from "shady-island/lib/networking";
+import { Domain, DomainZone } from "shady-island/lib/networking";
 
 declare const parentHostedZone: PublicHostedZone; // example.com
 
-const domain = new DelegationDomain(stack, "Domain", {
-  parentHostedZone,
-  subdomain: "dev",
+const domain = new Domain(stack, "Domain", {
+  zone: DomainZone.fromDelegation({
+    parentHostedZone,
+    subdomain: "dev",
+  }),
 });
 // domain.name === "dev.example.com"
 // domain.hostedZone instanceof IHostedZone
 // domain.certificate instanceof ICertificate
 ```
 
-### `CrossAccountDelegationDomain`
+### `DomainZone.fromCrossAccountDelegation(options)`
 
-You can use the `CrossAccountDelegationDomain` construct when the parent hosted zone is in a different AWS account. You must provide an IAM role in the parent account that this account is allowed to assume to create the `NS` record. See [the CDK documentation](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_route53.CrossAccountZoneDelegationRecord.html) for more details about that role.
+Creates a new hosted zone for a subdomain when the parent hosted zone is in a different AWS account. You must provide an IAM role in the parent account that this account is allowed to assume to create the `NS` record. See [the CDK documentation](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_route53.CrossAccountZoneDelegationRecord.html) for more details about that role.
 
 ```typescript
 import { Role } from "aws-cdk-lib/aws-iam";
-import { CrossAccountDelegationDomain } from "shady-island/lib/networking";
+import { Domain, DomainZone } from "shady-island/lib/networking";
 
 const delegationRole = Role.fromRoleArn(
   stack,
@@ -73,36 +76,52 @@ const delegationRole = Role.fromRoleArn(
   "arn:aws:iam::123456789012:role/Route53DelegationRole"
 );
 
-const domain = new CrossAccountDelegationDomain(stack, "Domain", {
-  subdomain: "dev",
-  parentHostedZoneName: "example.com",
-  delegationRole,
+const domain = new Domain(stack, "Domain", {
+  zone: DomainZone.fromCrossAccountDelegation({
+    subdomain: "dev",
+    parentHostedZoneName: "example.com",
+    delegationRole,
+  }),
 });
 ```
 
-### `ExistingZoneDomain`
+### `DomainZone.fromHostedZone(hostedZone)`
 
-You can use the `ExistingZoneDomain` construct when you already have a hosted zone for the domain. It only creates the wildcard certificate.
+Uses a hosted zone that you already have. The domain only creates the wildcard certificate.
 
 ```typescript
 import { HostedZone } from "aws-cdk-lib/aws-route53";
-import { ExistingZoneDomain } from "shady-island/lib/networking";
+import { Domain, DomainZone } from "shady-island/lib/networking";
 
 const hostedZone = HostedZone.fromLookup(stack, "Zone", {
   domainName: "example.com",
 });
 
-const domain = new ExistingZoneDomain(stack, "Domain", { hostedZone });
+const domain = new Domain(stack, "Domain", {
+  zone: DomainZone.fromHostedZone(hostedZone),
+});
 ```
 
-If you already have both the hosted zone _and_ the certificate, the static `fromDomainAttributes` method returns an `IDomain` without creating anything.
+### `Domain.fromDomainAttributes(scope, id, attrs)`
+
+If you already have both the hosted zone _and_ the certificate, this static method returns an `IDomain` without creating anything.
 
 ```typescript
-const domain = ExistingZoneDomain.fromDomainAttributes(stack, "Domain", {
+const domain = Domain.fromDomainAttributes(stack, "Domain", {
   hostedZone,
   certificate,
 });
 ```
+
+### Deprecated constructs
+
+The `DelegationDomain`, `CrossAccountDelegationDomain`, and `ExistingZoneDomain` constructs are deprecated. Replace each one with a `Domain` that has the same scope and construct ID, and pass the same options to the matching `DomainZone` method. The logical IDs stay the same, so CloudFormation won't replace any resources.
+
+| Deprecated                     | Replacement                             |
+| ------------------------------ | --------------------------------------- |
+| `DelegationDomain`             | `DomainZone.fromDelegation`             |
+| `CrossAccountDelegationDomain` | `DomainZone.fromCrossAccountDelegation` |
+| `ExistingZoneDomain`           | `DomainZone.fromHostedZone`             |
 
 ### `.addEndpoint(name, options)`
 
