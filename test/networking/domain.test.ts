@@ -1,16 +1,205 @@
-import { App, RemovalPolicy, Stack } from "aws-cdk-lib";
+import { App, Duration, RemovalPolicy, Stack } from "aws-cdk-lib";
 import { Template } from "aws-cdk-lib/assertions";
 import {
   Certificate,
   CfnCertificate,
 } from "aws-cdk-lib/aws-certificatemanager";
 import { AnyPrincipal, Role } from "aws-cdk-lib/aws-iam";
-import { PublicHostedZone } from "aws-cdk-lib/aws-route53";
+import { IPublicHostedZone, PublicHostedZone } from "aws-cdk-lib/aws-route53";
 import {
   CrossAccountDelegationDomain,
   DelegationDomain,
+  Domain,
   ExistingZoneDomain,
 } from "../../src/networking/domain";
+import { DomainZone } from "../../src/networking/domain-zone";
+
+describe("Domain", () => {
+  const zoneName = "example.net";
+  const fqdn = `widgets.${zoneName}`;
+
+  const createStack = () =>
+    new Stack(new App(), "Stack", {
+      env: { account: "123456789012", region: "us-east-1" },
+    });
+  const importZone = (stack: Stack): IPublicHostedZone =>
+    PublicHostedZone.fromPublicHostedZoneAttributes(stack, "Parent", {
+      zoneName,
+      hostedZoneId: "Z123456",
+    });
+  const importRole = (stack: Stack) =>
+    Role.fromRoleArn(stack, "Role", "arn:aws:iam::210987654321:role/Delegate");
+  const synthesize = (build: (stack: Stack) => void) => {
+    const stack = createStack();
+    build(stack);
+    return Template.fromStack(stack);
+  };
+
+  describe("#fromDomainAttributes", () => {
+    test("creates no resources", () => {
+      const stack = createStack();
+      const hostedZone = importZone(stack);
+      const certificate = Certificate.fromCertificateArn(
+        stack,
+        "Cert",
+        "arn:aws:acm:us-east-1:123456789012:certificate/wildcard"
+      );
+      const obj = Domain.fromDomainAttributes(stack, "Domain", {
+        hostedZone,
+        certificate,
+      });
+
+      expect(obj.name).toBe(zoneName);
+      expect(obj.hostedZone).toBe(hostedZone);
+      expect(obj.certificate).toBe(certificate);
+      expect(Template.fromStack(stack).toJSON().Resources).toBeUndefined();
+    });
+  });
+
+  describe("#constructor", () => {
+    test("uses an existing hosted zone", () => {
+      const stack = createStack();
+      const hostedZone = importZone(stack);
+      const obj = new Domain(stack, "Domain", {
+        zone: DomainZone.fromHostedZone(hostedZone),
+      });
+
+      expect(obj.name).toBe(zoneName);
+      expect(obj.hostedZone).toBe(hostedZone);
+      const template = Template.fromStack(stack);
+      template.resourceCountIs("AWS::Route53::HostedZone", 0);
+      template.hasResourceProperties("AWS::CertificateManager::Certificate", {
+        DomainName: `*.${zoneName}`,
+      });
+    });
+
+    test("creates the certificate after a delegation", () => {
+      const stack = createStack();
+      const obj = new Domain(stack, "Domain", {
+        zone: DomainZone.fromDelegation({
+          parentHostedZone: importZone(stack),
+          subdomain: "widgets",
+        }),
+      });
+
+      expect(obj.name).toBe(fqdn);
+      const template = Template.fromStack(stack);
+      const [record] = Object.keys(
+        template.findResources("AWS::Route53::RecordSet")
+      );
+      template.hasResource("AWS::CertificateManager::Certificate", {
+        DependsOn: [record],
+      });
+    });
+
+    test("creates the certificate after a cross-account delegation", () => {
+      const stack = createStack();
+      const obj = new Domain(stack, "Domain", {
+        zone: DomainZone.fromCrossAccountDelegation({
+          delegationRole: importRole(stack),
+          parentHostedZoneName: zoneName,
+          subdomain: "widgets",
+          ttl: Duration.hours(1),
+          assumeRoleRegion: "us-east-2",
+        }),
+      });
+
+      expect(obj.name).toBe(fqdn);
+      const template = Template.fromStack(stack);
+      const [record] = Object.keys(
+        template.findResources("Custom::CrossAccountZoneDelegation", {
+          Properties: { TTL: 3600, AssumeRoleRegion: "us-east-2" },
+        })
+      );
+      expect(record).toBeDefined();
+      const [certificate] = Object.values(
+        template.findResources("AWS::CertificateManager::Certificate")
+      );
+      expect(certificate.DependsOn).toContain(record);
+    });
+  });
+
+  describe("replaces the deprecated constructs with identical resources", () => {
+    test.each([undefined, RemovalPolicy.RETAIN])(
+      "DelegationDomain with removal policy %s",
+      (removalPolicy) => {
+        const createOptions = (stack: Stack) => ({
+          parentHostedZone: importZone(stack),
+          subdomain: "widgets",
+          removalPolicy,
+        });
+        const actual = synthesize((stack) => {
+          const zone = DomainZone.fromDelegation(createOptions(stack));
+          new Domain(stack, "Domain", { zone });
+        });
+        const expected = synthesize(
+          (stack) => new DelegationDomain(stack, "Domain", createOptions(stack))
+        );
+
+        expect(actual.toJSON()).toEqual(expected.toJSON());
+      }
+    );
+
+    test.each([undefined, RemovalPolicy.RETAIN])(
+      "CrossAccountDelegationDomain with removal policy %s",
+      (removalPolicy) => {
+        const createOptions = (stack: Stack) => ({
+          delegationRole: importRole(stack),
+          parentHostedZoneName: zoneName,
+          subdomain: "widgets",
+          removalPolicy,
+        });
+        const actual = synthesize((stack) => {
+          const zone = DomainZone.fromCrossAccountDelegation(
+            createOptions(stack)
+          );
+          new Domain(stack, "Domain", { zone });
+        });
+        const expected = synthesize(
+          (stack) =>
+            new CrossAccountDelegationDomain(
+              stack,
+              "Domain",
+              createOptions(stack)
+            )
+        );
+
+        expect(actual.toJSON()).toEqual(expected.toJSON());
+      }
+    );
+
+    test("ExistingZoneDomain", () => {
+      const actual = synthesize((stack) => {
+        const zone = DomainZone.fromHostedZone(importZone(stack));
+        new Domain(stack, "Domain", { zone });
+      });
+      const expected = synthesize(
+        (stack) =>
+          new ExistingZoneDomain(stack, "Domain", {
+            hostedZone: importZone(stack),
+          })
+      );
+
+      expect(actual.toJSON()).toEqual(expected.toJSON());
+    });
+
+    test("keeps the logical IDs of deployed resources", () => {
+      const template = synthesize((stack) => {
+        const zone = DomainZone.fromDelegation({
+          parentHostedZone: importZone(stack),
+          subdomain: "widgets",
+        });
+        new Domain(stack, "Domain", { zone });
+      });
+
+      expect(Object.keys(template.toJSON().Resources).sort()).toEqual([
+        "DomainCertificate6242C448",
+        "DomainHostedZone7B4FA08D",
+        "DomainRecord61445E00",
+      ]);
+    });
+  });
+});
 
 describe("CrossAccountDelegationDomain", () => {
   const account = "123456789012";
@@ -90,6 +279,22 @@ describe("CrossAccountDelegationDomain", () => {
           },
         ],
       });
+    });
+
+    test("uses the region for temporary credentials", () => {
+      new CrossAccountDelegationDomain(stack, "Domain", {
+        subdomain: "widgets",
+        parentHostedZoneName: "example.net",
+        delegationRole: new Role(stack, "Role", {
+          assumedBy: new AnyPrincipal(),
+        }),
+        assumeRoleRegion: "us-east-2",
+      });
+
+      Template.fromStack(stack).hasResourceProperties(
+        "Custom::CrossAccountZoneDelegation",
+        { AssumeRoleRegion: "us-east-2" }
+      );
     });
 
     test("synthesizes as expected with removalPolicy", () => {
@@ -233,6 +438,31 @@ describe("DelegationDomain", () => {
         UpdateReplacePolicy: "Retain",
         DeletionPolicy: "Retain",
       });
+    });
+  });
+
+  describe("#applyRemovalPolicy", () => {
+    test("applies to the hosted zone, record, and certificate", () => {
+      const parentHostedZone = PublicHostedZone.fromPublicHostedZoneAttributes(
+        stack,
+        "Parent",
+        { zoneName: "example.net", hostedZoneId: "Z123456" }
+      );
+      const obj = new DelegationDomain(stack, "Domain", {
+        subdomain: "widgets",
+        parentHostedZone,
+      });
+
+      obj.applyRemovalPolicy(RemovalPolicy.RETAIN);
+
+      const template = Template.fromStack(stack);
+      const retained = {
+        UpdateReplacePolicy: "Retain",
+        DeletionPolicy: "Retain",
+      };
+      template.hasResource("AWS::Route53::HostedZone", retained);
+      template.hasResource("AWS::Route53::RecordSet", retained);
+      template.hasResource("AWS::CertificateManager::Certificate", retained);
     });
   });
 });

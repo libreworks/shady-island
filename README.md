@@ -34,7 +34,7 @@ Utilities and constructs for the AWS CDK.
 
 ### [Networking](docs/networking.md)
 
-- Give a workload its own subdomain and wildcard certificate with the `DelegationDomain`, `CrossAccountDelegationDomain`, or `ExistingZoneDomain` constructs.
+- Give a workload its own subdomain and wildcard certificate with the `Domain` construct, using either an existing hosted zone or one delegated from a parent zone.
 - Give each website or API in a domain its own custom hostnames, certificates, and DNS records with the `DomainEndpoint` construct.
 - Create a public-facing Application Load Balancer that rejects requests for unknown hostnames or without a secret header with the `WebLoadBalancing` and `SecretHttpHeader` constructs.
 - Create Elastic IP addresses and Elastic Network Interfaces with the `ElasticIp` and `NetworkInterface` constructs, and bind a launch template to a single network interface with the `SingletonLaunchTemplate` construct.

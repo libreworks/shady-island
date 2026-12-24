@@ -255,7 +255,7 @@ new networking.CrossAccountDelegationDomain(scope: Construct, id: string, props:
 
 ---
 
-##### `toString` <a name="toString" id="shady-island.networking.CrossAccountDelegationDomain.toString"></a>
+##### ~~`toString`~~ <a name="toString" id="shady-island.networking.CrossAccountDelegationDomain.toString"></a>
 
 ```typescript
 public toString(): string
@@ -263,7 +263,7 @@ public toString(): string
 
 Returns a string representation of this construct.
 
-##### `with` <a name="with" id="shady-island.networking.CrossAccountDelegationDomain.with"></a>
+##### ~~`with`~~ <a name="with" id="shady-island.networking.CrossAccountDelegationDomain.with"></a>
 
 ```typescript
 public with(mixins: ...IMixin[]): IConstruct
@@ -284,7 +284,7 @@ The mixins to apply.
 
 ---
 
-##### `addEndpoint` <a name="addEndpoint" id="shady-island.networking.CrossAccountDelegationDomain.addEndpoint"></a>
+##### ~~`addEndpoint`~~ <a name="addEndpoint" id="shady-island.networking.CrossAccountDelegationDomain.addEndpoint"></a>
 
 ```typescript
 public addEndpoint(name: string, options?: DomainEndpointOptions): DomainEndpoint
@@ -309,10 +309,11 @@ Adds a named endpoint to this domain, such as a website or an API.
 | **Name** | **Description** |
 | --- | --- |
 | <code><a href="#shady-island.networking.CrossAccountDelegationDomain.isConstruct">isConstruct</a></code> | Checks if `x` is a construct. |
+| <code><a href="#shady-island.networking.CrossAccountDelegationDomain.fromDomainAttributes">fromDomainAttributes</a></code> | Returns a domain using the provided attributes, without any new resources. |
 
 ---
 
-##### `isConstruct` <a name="isConstruct" id="shady-island.networking.CrossAccountDelegationDomain.isConstruct"></a>
+##### ~~`isConstruct`~~ <a name="isConstruct" id="shady-island.networking.CrossAccountDelegationDomain.isConstruct"></a>
 
 ```typescript
 import { networking } from 'shady-island'
@@ -344,6 +345,40 @@ Any object.
 
 ---
 
+##### ~~`fromDomainAttributes`~~ <a name="fromDomainAttributes" id="shady-island.networking.CrossAccountDelegationDomain.fromDomainAttributes"></a>
+
+```typescript
+import { networking } from 'shady-island'
+
+networking.CrossAccountDelegationDomain.fromDomainAttributes(scope: Construct, id: string, attrs: DomainAttributes)
+```
+
+Returns a domain using the provided attributes, without any new resources.
+
+###### `scope`<sup>Required</sup> <a name="scope" id="shady-island.networking.CrossAccountDelegationDomain.fromDomainAttributes.parameter.scope"></a>
+
+- *Type:* constructs.Construct
+
+The scope in which to define this construct.
+
+---
+
+###### `id`<sup>Required</sup> <a name="id" id="shady-island.networking.CrossAccountDelegationDomain.fromDomainAttributes.parameter.id"></a>
+
+- *Type:* string
+
+The scoped construct ID.
+
+---
+
+###### `attrs`<sup>Required</sup> <a name="attrs" id="shady-island.networking.CrossAccountDelegationDomain.fromDomainAttributes.parameter.attrs"></a>
+
+- *Type:* <a href="#shady-island.networking.DomainAttributes">DomainAttributes</a>
+
+The provided attributes.
+
+---
+
 #### Properties <a name="Properties" id="Properties"></a>
 
 | **Name** | **Type** | **Description** |
@@ -355,7 +390,9 @@ Any object.
 
 ---
 
-##### `node`<sup>Required</sup> <a name="node" id="shady-island.networking.CrossAccountDelegationDomain.property.node"></a>
+##### ~~`node`~~<sup>Required</sup> <a name="node" id="shady-island.networking.CrossAccountDelegationDomain.property.node"></a>
+
+- *Deprecated:* - Use Domain with DomainZone.fromCrossAccountDelegation instead
 
 ```typescript
 public readonly node: Node;
@@ -367,7 +404,9 @@ The tree node.
 
 ---
 
-##### `certificate`<sup>Required</sup> <a name="certificate" id="shady-island.networking.CrossAccountDelegationDomain.property.certificate"></a>
+##### ~~`certificate`~~<sup>Required</sup> <a name="certificate" id="shady-island.networking.CrossAccountDelegationDomain.property.certificate"></a>
+
+- *Deprecated:* - Use Domain with DomainZone.fromCrossAccountDelegation instead
 
 ```typescript
 public readonly certificate: ICertificate;
@@ -379,7 +418,9 @@ The wildcard certificate for resources in this domain.
 
 ---
 
-##### `hostedZone`<sup>Required</sup> <a name="hostedZone" id="shady-island.networking.CrossAccountDelegationDomain.property.hostedZone"></a>
+##### ~~`hostedZone`~~<sup>Required</sup> <a name="hostedZone" id="shady-island.networking.CrossAccountDelegationDomain.property.hostedZone"></a>
+
+- *Deprecated:* - Use Domain with DomainZone.fromCrossAccountDelegation instead
 
 ```typescript
 public readonly hostedZone: IHostedZone;
@@ -391,7 +432,9 @@ The hosted zone that contains records for this domain.
 
 ---
 
-##### `name`<sup>Required</sup> <a name="name" id="shady-island.networking.CrossAccountDelegationDomain.property.name"></a>
+##### ~~`name`~~<sup>Required</sup> <a name="name" id="shady-island.networking.CrossAccountDelegationDomain.property.name"></a>
+
+- *Deprecated:* - Use Domain with DomainZone.fromCrossAccountDelegation instead
 
 ```typescript
 public readonly name: string;
@@ -454,11 +497,11 @@ new networking.DelegationDomain(scope: Construct, id: string, props: DelegationD
 | <code><a href="#shady-island.networking.DelegationDomain.toString">toString</a></code> | Returns a string representation of this construct. |
 | <code><a href="#shady-island.networking.DelegationDomain.with">with</a></code> | Applies one or more mixins to this construct. |
 | <code><a href="#shady-island.networking.DelegationDomain.addEndpoint">addEndpoint</a></code> | Adds a named endpoint to this domain, such as a website or an API. |
-| <code><a href="#shady-island.networking.DelegationDomain.applyRemovalPolicy">applyRemovalPolicy</a></code> | *No description.* |
+| <code><a href="#shady-island.networking.DelegationDomain.applyRemovalPolicy">applyRemovalPolicy</a></code> | Applies a removal policy to the hosted zone, certificate, and record. |
 
 ---
 
-##### `toString` <a name="toString" id="shady-island.networking.DelegationDomain.toString"></a>
+##### ~~`toString`~~ <a name="toString" id="shady-island.networking.DelegationDomain.toString"></a>
 
 ```typescript
 public toString(): string
@@ -466,7 +509,7 @@ public toString(): string
 
 Returns a string representation of this construct.
 
-##### `with` <a name="with" id="shady-island.networking.DelegationDomain.with"></a>
+##### ~~`with`~~ <a name="with" id="shady-island.networking.DelegationDomain.with"></a>
 
 ```typescript
 public with(mixins: ...IMixin[]): IConstruct
@@ -487,7 +530,7 @@ The mixins to apply.
 
 ---
 
-##### `addEndpoint` <a name="addEndpoint" id="shady-island.networking.DelegationDomain.addEndpoint"></a>
+##### ~~`addEndpoint`~~ <a name="addEndpoint" id="shady-island.networking.DelegationDomain.addEndpoint"></a>
 
 ```typescript
 public addEndpoint(name: string, options?: DomainEndpointOptions): DomainEndpoint
@@ -507,15 +550,19 @@ Adds a named endpoint to this domain, such as a website or an API.
 
 ---
 
-##### `applyRemovalPolicy` <a name="applyRemovalPolicy" id="shady-island.networking.DelegationDomain.applyRemovalPolicy"></a>
+##### ~~`applyRemovalPolicy`~~ <a name="applyRemovalPolicy" id="shady-island.networking.DelegationDomain.applyRemovalPolicy"></a>
 
 ```typescript
 public applyRemovalPolicy(policy: RemovalPolicy): void
 ```
 
+Applies a removal policy to the hosted zone, certificate, and record.
+
 ###### `policy`<sup>Required</sup> <a name="policy" id="shady-island.networking.DelegationDomain.applyRemovalPolicy.parameter.policy"></a>
 
 - *Type:* aws-cdk-lib.RemovalPolicy
+
+The removal policy to apply.
 
 ---
 
@@ -524,10 +571,11 @@ public applyRemovalPolicy(policy: RemovalPolicy): void
 | **Name** | **Description** |
 | --- | --- |
 | <code><a href="#shady-island.networking.DelegationDomain.isConstruct">isConstruct</a></code> | Checks if `x` is a construct. |
+| <code><a href="#shady-island.networking.DelegationDomain.fromDomainAttributes">fromDomainAttributes</a></code> | Returns a domain using the provided attributes, without any new resources. |
 
 ---
 
-##### `isConstruct` <a name="isConstruct" id="shady-island.networking.DelegationDomain.isConstruct"></a>
+##### ~~`isConstruct`~~ <a name="isConstruct" id="shady-island.networking.DelegationDomain.isConstruct"></a>
 
 ```typescript
 import { networking } from 'shady-island'
@@ -559,6 +607,40 @@ Any object.
 
 ---
 
+##### ~~`fromDomainAttributes`~~ <a name="fromDomainAttributes" id="shady-island.networking.DelegationDomain.fromDomainAttributes"></a>
+
+```typescript
+import { networking } from 'shady-island'
+
+networking.DelegationDomain.fromDomainAttributes(scope: Construct, id: string, attrs: DomainAttributes)
+```
+
+Returns a domain using the provided attributes, without any new resources.
+
+###### `scope`<sup>Required</sup> <a name="scope" id="shady-island.networking.DelegationDomain.fromDomainAttributes.parameter.scope"></a>
+
+- *Type:* constructs.Construct
+
+The scope in which to define this construct.
+
+---
+
+###### `id`<sup>Required</sup> <a name="id" id="shady-island.networking.DelegationDomain.fromDomainAttributes.parameter.id"></a>
+
+- *Type:* string
+
+The scoped construct ID.
+
+---
+
+###### `attrs`<sup>Required</sup> <a name="attrs" id="shady-island.networking.DelegationDomain.fromDomainAttributes.parameter.attrs"></a>
+
+- *Type:* <a href="#shady-island.networking.DomainAttributes">DomainAttributes</a>
+
+The provided attributes.
+
+---
+
 #### Properties <a name="Properties" id="Properties"></a>
 
 | **Name** | **Type** | **Description** |
@@ -570,7 +652,9 @@ Any object.
 
 ---
 
-##### `node`<sup>Required</sup> <a name="node" id="shady-island.networking.DelegationDomain.property.node"></a>
+##### ~~`node`~~<sup>Required</sup> <a name="node" id="shady-island.networking.DelegationDomain.property.node"></a>
+
+- *Deprecated:* - Use Domain with DomainZone.fromDelegation instead
 
 ```typescript
 public readonly node: Node;
@@ -582,7 +666,9 @@ The tree node.
 
 ---
 
-##### `certificate`<sup>Required</sup> <a name="certificate" id="shady-island.networking.DelegationDomain.property.certificate"></a>
+##### ~~`certificate`~~<sup>Required</sup> <a name="certificate" id="shady-island.networking.DelegationDomain.property.certificate"></a>
+
+- *Deprecated:* - Use Domain with DomainZone.fromDelegation instead
 
 ```typescript
 public readonly certificate: ICertificate;
@@ -594,7 +680,9 @@ The wildcard certificate for resources in this domain.
 
 ---
 
-##### `hostedZone`<sup>Required</sup> <a name="hostedZone" id="shady-island.networking.DelegationDomain.property.hostedZone"></a>
+##### ~~`hostedZone`~~<sup>Required</sup> <a name="hostedZone" id="shady-island.networking.DelegationDomain.property.hostedZone"></a>
+
+- *Deprecated:* - Use Domain with DomainZone.fromDelegation instead
 
 ```typescript
 public readonly hostedZone: IHostedZone;
@@ -606,7 +694,252 @@ The hosted zone that contains records for this domain.
 
 ---
 
-##### `name`<sup>Required</sup> <a name="name" id="shady-island.networking.DelegationDomain.property.name"></a>
+##### ~~`name`~~<sup>Required</sup> <a name="name" id="shady-island.networking.DelegationDomain.property.name"></a>
+
+- *Deprecated:* - Use Domain with DomainZone.fromDelegation instead
+
+```typescript
+public readonly name: string;
+```
+
+- *Type:* string
+
+The fully-qualified domain name of the hosted zone.
+
+---
+
+
+### Domain <a name="Domain" id="shady-island.networking.Domain"></a>
+
+- *Implements:* constructs.IConstruct, constructs.IDependable, <a href="#shady-island.networking.IDomain">IDomain</a>
+
+Provides a domain using an existing hosted zone or a new, delegated one.
+
+This construct creates a new wildcard ACM certificate for the domain, along
+with any resources needed by the provided zone.
+
+#### Initializers <a name="Initializers" id="shady-island.networking.Domain.Initializer"></a>
+
+```typescript
+import { networking } from 'shady-island'
+
+new networking.Domain(scope: Construct, id: string, props: DomainProps)
+```
+
+| **Name** | **Type** | **Description** |
+| --- | --- | --- |
+| <code><a href="#shady-island.networking.Domain.Initializer.parameter.scope">scope</a></code> | <code>constructs.Construct</code> | - The scope in which to define this construct. |
+| <code><a href="#shady-island.networking.Domain.Initializer.parameter.id">id</a></code> | <code>string</code> | - The scoped construct ID. |
+| <code><a href="#shady-island.networking.Domain.Initializer.parameter.props">props</a></code> | <code><a href="#shady-island.networking.DomainProps">DomainProps</a></code> | - Initialization properties for this construct. |
+
+---
+
+##### `scope`<sup>Required</sup> <a name="scope" id="shady-island.networking.Domain.Initializer.parameter.scope"></a>
+
+- *Type:* constructs.Construct
+
+The scope in which to define this construct.
+
+---
+
+##### `id`<sup>Required</sup> <a name="id" id="shady-island.networking.Domain.Initializer.parameter.id"></a>
+
+- *Type:* string
+
+The scoped construct ID.
+
+---
+
+##### `props`<sup>Required</sup> <a name="props" id="shady-island.networking.Domain.Initializer.parameter.props"></a>
+
+- *Type:* <a href="#shady-island.networking.DomainProps">DomainProps</a>
+
+Initialization properties for this construct.
+
+---
+
+#### Methods <a name="Methods" id="Methods"></a>
+
+| **Name** | **Description** |
+| --- | --- |
+| <code><a href="#shady-island.networking.Domain.toString">toString</a></code> | Returns a string representation of this construct. |
+| <code><a href="#shady-island.networking.Domain.with">with</a></code> | Applies one or more mixins to this construct. |
+| <code><a href="#shady-island.networking.Domain.addEndpoint">addEndpoint</a></code> | Adds a named endpoint to this domain, such as a website or an API. |
+
+---
+
+##### `toString` <a name="toString" id="shady-island.networking.Domain.toString"></a>
+
+```typescript
+public toString(): string
+```
+
+Returns a string representation of this construct.
+
+##### `with` <a name="with" id="shady-island.networking.Domain.with"></a>
+
+```typescript
+public with(mixins: ...IMixin[]): IConstruct
+```
+
+Applies one or more mixins to this construct.
+
+Mixins are applied in order. The list of constructs is captured at the
+start of the call, so constructs added by a mixin will not be visited.
+Use multiple `with()` calls if subsequent mixins should apply to added
+constructs.
+
+###### `mixins`<sup>Required</sup> <a name="mixins" id="shady-island.networking.Domain.with.parameter.mixins"></a>
+
+- *Type:* ...constructs.IMixin[]
+
+The mixins to apply.
+
+---
+
+##### `addEndpoint` <a name="addEndpoint" id="shady-island.networking.Domain.addEndpoint"></a>
+
+```typescript
+public addEndpoint(name: string, options?: DomainEndpointOptions): DomainEndpoint
+```
+
+Adds a named endpoint to this domain, such as a website or an API.
+
+###### `name`<sup>Required</sup> <a name="name" id="shady-island.networking.Domain.addEndpoint.parameter.name"></a>
+
+- *Type:* string
+
+---
+
+###### `options`<sup>Optional</sup> <a name="options" id="shady-island.networking.Domain.addEndpoint.parameter.options"></a>
+
+- *Type:* <a href="#shady-island.networking.DomainEndpointOptions">DomainEndpointOptions</a>
+
+---
+
+#### Static Functions <a name="Static Functions" id="Static Functions"></a>
+
+| **Name** | **Description** |
+| --- | --- |
+| <code><a href="#shady-island.networking.Domain.isConstruct">isConstruct</a></code> | Checks if `x` is a construct. |
+| <code><a href="#shady-island.networking.Domain.fromDomainAttributes">fromDomainAttributes</a></code> | Returns a domain using the provided attributes, without any new resources. |
+
+---
+
+##### `isConstruct` <a name="isConstruct" id="shady-island.networking.Domain.isConstruct"></a>
+
+```typescript
+import { networking } from 'shady-island'
+
+networking.Domain.isConstruct(x: any)
+```
+
+Checks if `x` is a construct.
+
+Use this method instead of `instanceof` to properly detect `Construct`
+instances, even when the construct library is symlinked.
+
+Explanation: in JavaScript, multiple copies of the `constructs` library on
+disk are seen as independent, completely different libraries. As a
+consequence, the class `Construct` in each copy of the `constructs` library
+is seen as a different class, and an instance of one class will not test as
+`instanceof` the other class. `npm install` will not create installations
+like this, but users may manually symlink construct libraries together or
+use a monorepo tool: in those cases, multiple copies of the `constructs`
+library can be accidentally installed, and `instanceof` will behave
+unpredictably. It is safest to avoid using `instanceof`, and using
+this type-testing method instead.
+
+###### `x`<sup>Required</sup> <a name="x" id="shady-island.networking.Domain.isConstruct.parameter.x"></a>
+
+- *Type:* any
+
+Any object.
+
+---
+
+##### `fromDomainAttributes` <a name="fromDomainAttributes" id="shady-island.networking.Domain.fromDomainAttributes"></a>
+
+```typescript
+import { networking } from 'shady-island'
+
+networking.Domain.fromDomainAttributes(scope: Construct, id: string, attrs: DomainAttributes)
+```
+
+Returns a domain using the provided attributes, without any new resources.
+
+###### `scope`<sup>Required</sup> <a name="scope" id="shady-island.networking.Domain.fromDomainAttributes.parameter.scope"></a>
+
+- *Type:* constructs.Construct
+
+The scope in which to define this construct.
+
+---
+
+###### `id`<sup>Required</sup> <a name="id" id="shady-island.networking.Domain.fromDomainAttributes.parameter.id"></a>
+
+- *Type:* string
+
+The scoped construct ID.
+
+---
+
+###### `attrs`<sup>Required</sup> <a name="attrs" id="shady-island.networking.Domain.fromDomainAttributes.parameter.attrs"></a>
+
+- *Type:* <a href="#shady-island.networking.DomainAttributes">DomainAttributes</a>
+
+The provided attributes.
+
+---
+
+#### Properties <a name="Properties" id="Properties"></a>
+
+| **Name** | **Type** | **Description** |
+| --- | --- | --- |
+| <code><a href="#shady-island.networking.Domain.property.node">node</a></code> | <code>constructs.Node</code> | The tree node. |
+| <code><a href="#shady-island.networking.Domain.property.certificate">certificate</a></code> | <code>aws-cdk-lib.aws_certificatemanager.ICertificate</code> | The wildcard certificate for resources in this domain. |
+| <code><a href="#shady-island.networking.Domain.property.hostedZone">hostedZone</a></code> | <code>aws-cdk-lib.aws_route53.IHostedZone</code> | The hosted zone that contains records for this domain. |
+| <code><a href="#shady-island.networking.Domain.property.name">name</a></code> | <code>string</code> | The fully-qualified domain name of the hosted zone. |
+
+---
+
+##### `node`<sup>Required</sup> <a name="node" id="shady-island.networking.Domain.property.node"></a>
+
+```typescript
+public readonly node: Node;
+```
+
+- *Type:* constructs.Node
+
+The tree node.
+
+---
+
+##### `certificate`<sup>Required</sup> <a name="certificate" id="shady-island.networking.Domain.property.certificate"></a>
+
+```typescript
+public readonly certificate: ICertificate;
+```
+
+- *Type:* aws-cdk-lib.aws_certificatemanager.ICertificate
+
+The wildcard certificate for resources in this domain.
+
+---
+
+##### `hostedZone`<sup>Required</sup> <a name="hostedZone" id="shady-island.networking.Domain.property.hostedZone"></a>
+
+```typescript
+public readonly hostedZone: IHostedZone;
+```
+
+- *Type:* aws-cdk-lib.aws_route53.IHostedZone
+
+The hosted zone that contains records for this domain.
+
+---
+
+##### `name`<sup>Required</sup> <a name="name" id="shady-island.networking.Domain.property.name"></a>
 
 ```typescript
 public readonly name: string;
@@ -1389,7 +1722,7 @@ new networking.ExistingZoneDomain(scope: Construct, id: string, props: ExistingZ
 
 ---
 
-##### `toString` <a name="toString" id="shady-island.networking.ExistingZoneDomain.toString"></a>
+##### ~~`toString`~~ <a name="toString" id="shady-island.networking.ExistingZoneDomain.toString"></a>
 
 ```typescript
 public toString(): string
@@ -1397,7 +1730,7 @@ public toString(): string
 
 Returns a string representation of this construct.
 
-##### `with` <a name="with" id="shady-island.networking.ExistingZoneDomain.with"></a>
+##### ~~`with`~~ <a name="with" id="shady-island.networking.ExistingZoneDomain.with"></a>
 
 ```typescript
 public with(mixins: ...IMixin[]): IConstruct
@@ -1418,7 +1751,7 @@ The mixins to apply.
 
 ---
 
-##### `addEndpoint` <a name="addEndpoint" id="shady-island.networking.ExistingZoneDomain.addEndpoint"></a>
+##### ~~`addEndpoint`~~ <a name="addEndpoint" id="shady-island.networking.ExistingZoneDomain.addEndpoint"></a>
 
 ```typescript
 public addEndpoint(name: string, options?: DomainEndpointOptions): DomainEndpoint
@@ -1443,11 +1776,11 @@ Adds a named endpoint to this domain, such as a website or an API.
 | **Name** | **Description** |
 | --- | --- |
 | <code><a href="#shady-island.networking.ExistingZoneDomain.isConstruct">isConstruct</a></code> | Checks if `x` is a construct. |
-| <code><a href="#shady-island.networking.ExistingZoneDomain.fromDomainAttributes">fromDomainAttributes</a></code> | Returns an ExistingZoneDomain using the provided attributes. |
+| <code><a href="#shady-island.networking.ExistingZoneDomain.fromDomainAttributes">fromDomainAttributes</a></code> | Returns a domain using the provided attributes, without any new resources. |
 
 ---
 
-##### `isConstruct` <a name="isConstruct" id="shady-island.networking.ExistingZoneDomain.isConstruct"></a>
+##### ~~`isConstruct`~~ <a name="isConstruct" id="shady-island.networking.ExistingZoneDomain.isConstruct"></a>
 
 ```typescript
 import { networking } from 'shady-island'
@@ -1479,7 +1812,7 @@ Any object.
 
 ---
 
-##### `fromDomainAttributes` <a name="fromDomainAttributes" id="shady-island.networking.ExistingZoneDomain.fromDomainAttributes"></a>
+##### ~~`fromDomainAttributes`~~ <a name="fromDomainAttributes" id="shady-island.networking.ExistingZoneDomain.fromDomainAttributes"></a>
 
 ```typescript
 import { networking } from 'shady-island'
@@ -1487,7 +1820,7 @@ import { networking } from 'shady-island'
 networking.ExistingZoneDomain.fromDomainAttributes(scope: Construct, id: string, attrs: DomainAttributes)
 ```
 
-Returns an ExistingZoneDomain using the provided attributes.
+Returns a domain using the provided attributes, without any new resources.
 
 ###### `scope`<sup>Required</sup> <a name="scope" id="shady-island.networking.ExistingZoneDomain.fromDomainAttributes.parameter.scope"></a>
 
@@ -1524,7 +1857,9 @@ The provided attributes.
 
 ---
 
-##### `node`<sup>Required</sup> <a name="node" id="shady-island.networking.ExistingZoneDomain.property.node"></a>
+##### ~~`node`~~<sup>Required</sup> <a name="node" id="shady-island.networking.ExistingZoneDomain.property.node"></a>
+
+- *Deprecated:* - Use Domain with DomainZone.fromHostedZone instead
 
 ```typescript
 public readonly node: Node;
@@ -1536,7 +1871,9 @@ The tree node.
 
 ---
 
-##### `certificate`<sup>Required</sup> <a name="certificate" id="shady-island.networking.ExistingZoneDomain.property.certificate"></a>
+##### ~~`certificate`~~<sup>Required</sup> <a name="certificate" id="shady-island.networking.ExistingZoneDomain.property.certificate"></a>
+
+- *Deprecated:* - Use Domain with DomainZone.fromHostedZone instead
 
 ```typescript
 public readonly certificate: ICertificate;
@@ -1548,7 +1885,9 @@ The wildcard certificate for resources in this domain.
 
 ---
 
-##### `hostedZone`<sup>Required</sup> <a name="hostedZone" id="shady-island.networking.ExistingZoneDomain.property.hostedZone"></a>
+##### ~~`hostedZone`~~<sup>Required</sup> <a name="hostedZone" id="shady-island.networking.ExistingZoneDomain.property.hostedZone"></a>
+
+- *Deprecated:* - Use Domain with DomainZone.fromHostedZone instead
 
 ```typescript
 public readonly hostedZone: IHostedZone;
@@ -1560,7 +1899,9 @@ The hosted zone that contains records for this domain.
 
 ---
 
-##### `name`<sup>Required</sup> <a name="name" id="shady-island.networking.ExistingZoneDomain.property.name"></a>
+##### ~~`name`~~<sup>Required</sup> <a name="name" id="shady-island.networking.ExistingZoneDomain.property.name"></a>
+
+- *Deprecated:* - Use Domain with DomainZone.fromHostedZone instead
 
 ```typescript
 public readonly name: string;
@@ -2916,7 +3257,9 @@ const crossAccountDelegationDomainProps: networking.CrossAccountDelegationDomain
 
 ---
 
-##### `delegationRole`<sup>Required</sup> <a name="delegationRole" id="shady-island.networking.CrossAccountDelegationDomainProps.property.delegationRole"></a>
+##### ~~`delegationRole`~~<sup>Required</sup> <a name="delegationRole" id="shady-island.networking.CrossAccountDelegationDomainProps.property.delegationRole"></a>
+
+- *Deprecated:* - Use Domain with DomainZone.fromCrossAccountDelegation instead
 
 ```typescript
 public readonly delegationRole: IRole;
@@ -2928,7 +3271,9 @@ The delegation role in the parent account.
 
 ---
 
-##### `parentHostedZoneName`<sup>Required</sup> <a name="parentHostedZoneName" id="shady-island.networking.CrossAccountDelegationDomainProps.property.parentHostedZoneName"></a>
+##### ~~`parentHostedZoneName`~~<sup>Required</sup> <a name="parentHostedZoneName" id="shady-island.networking.CrossAccountDelegationDomainProps.property.parentHostedZoneName"></a>
+
+- *Deprecated:* - Use Domain with DomainZone.fromCrossAccountDelegation instead
 
 ```typescript
 public readonly parentHostedZoneName: string;
@@ -2940,7 +3285,9 @@ The hosted zone name in the parent account.
 
 ---
 
-##### `subdomain`<sup>Required</sup> <a name="subdomain" id="shady-island.networking.CrossAccountDelegationDomainProps.property.subdomain"></a>
+##### ~~`subdomain`~~<sup>Required</sup> <a name="subdomain" id="shady-island.networking.CrossAccountDelegationDomainProps.property.subdomain"></a>
+
+- *Deprecated:* - Use Domain with DomainZone.fromCrossAccountDelegation instead
 
 ```typescript
 public readonly subdomain: string;
@@ -2952,7 +3299,9 @@ The subdomain in the parent hosted zone.
 
 ---
 
-##### `assumeRoleRegion`<sup>Optional</sup> <a name="assumeRoleRegion" id="shady-island.networking.CrossAccountDelegationDomainProps.property.assumeRoleRegion"></a>
+##### ~~`assumeRoleRegion`~~<sup>Optional</sup> <a name="assumeRoleRegion" id="shady-island.networking.CrossAccountDelegationDomainProps.property.assumeRoleRegion"></a>
+
+- *Deprecated:* - Use Domain with DomainZone.fromCrossAccountDelegation instead
 
 ```typescript
 public readonly assumeRoleRegion: string;
@@ -2965,7 +3314,9 @@ Region from which to obtain temporary credentials.
 
 ---
 
-##### `parentHostedZoneId`<sup>Optional</sup> <a name="parentHostedZoneId" id="shady-island.networking.CrossAccountDelegationDomainProps.property.parentHostedZoneId"></a>
+##### ~~`parentHostedZoneId`~~<sup>Optional</sup> <a name="parentHostedZoneId" id="shady-island.networking.CrossAccountDelegationDomainProps.property.parentHostedZoneId"></a>
+
+- *Deprecated:* - Use Domain with DomainZone.fromCrossAccountDelegation instead
 
 ```typescript
 public readonly parentHostedZoneId: string;
@@ -2978,7 +3329,9 @@ The hosted zone id in the parent account.
 
 ---
 
-##### `removalPolicy`<sup>Optional</sup> <a name="removalPolicy" id="shady-island.networking.CrossAccountDelegationDomainProps.property.removalPolicy"></a>
+##### ~~`removalPolicy`~~<sup>Optional</sup> <a name="removalPolicy" id="shady-island.networking.CrossAccountDelegationDomainProps.property.removalPolicy"></a>
+
+- *Deprecated:* - Use Domain with DomainZone.fromCrossAccountDelegation instead
 
 ```typescript
 public readonly removalPolicy: RemovalPolicy;
@@ -2991,7 +3344,123 @@ The removal policy to apply.
 
 ---
 
-##### `ttl`<sup>Optional</sup> <a name="ttl" id="shady-island.networking.CrossAccountDelegationDomainProps.property.ttl"></a>
+##### ~~`ttl`~~<sup>Optional</sup> <a name="ttl" id="shady-island.networking.CrossAccountDelegationDomainProps.property.ttl"></a>
+
+- *Deprecated:* - Use Domain with DomainZone.fromCrossAccountDelegation instead
+
+```typescript
+public readonly ttl: Duration;
+```
+
+- *Type:* aws-cdk-lib.Duration
+- *Default:* Duration.days(2)
+
+The resource record cache time to live (TTL).
+
+---
+
+### CrossAccountDelegationOptions <a name="CrossAccountDelegationOptions" id="shady-island.networking.CrossAccountDelegationOptions"></a>
+
+Options for a hosted zone delegated from a parent zone in another account.
+
+#### Initializer <a name="Initializer" id="shady-island.networking.CrossAccountDelegationOptions.Initializer"></a>
+
+```typescript
+import { networking } from 'shady-island'
+
+const crossAccountDelegationOptions: networking.CrossAccountDelegationOptions = { ... }
+```
+
+#### Properties <a name="Properties" id="Properties"></a>
+
+| **Name** | **Type** | **Description** |
+| --- | --- | --- |
+| <code><a href="#shady-island.networking.CrossAccountDelegationOptions.property.delegationRole">delegationRole</a></code> | <code>aws-cdk-lib.aws_iam.IRole</code> | The delegation role in the parent account. |
+| <code><a href="#shady-island.networking.CrossAccountDelegationOptions.property.parentHostedZoneName">parentHostedZoneName</a></code> | <code>string</code> | The hosted zone name in the parent account. |
+| <code><a href="#shady-island.networking.CrossAccountDelegationOptions.property.subdomain">subdomain</a></code> | <code>string</code> | The subdomain in the parent hosted zone. |
+| <code><a href="#shady-island.networking.CrossAccountDelegationOptions.property.assumeRoleRegion">assumeRoleRegion</a></code> | <code>string</code> | Region from which to obtain temporary credentials. |
+| <code><a href="#shady-island.networking.CrossAccountDelegationOptions.property.parentHostedZoneId">parentHostedZoneId</a></code> | <code>string</code> | The hosted zone id in the parent account. |
+| <code><a href="#shady-island.networking.CrossAccountDelegationOptions.property.removalPolicy">removalPolicy</a></code> | <code>aws-cdk-lib.RemovalPolicy</code> | The removal policy to apply. |
+| <code><a href="#shady-island.networking.CrossAccountDelegationOptions.property.ttl">ttl</a></code> | <code>aws-cdk-lib.Duration</code> | The resource record cache time to live (TTL). |
+
+---
+
+##### `delegationRole`<sup>Required</sup> <a name="delegationRole" id="shady-island.networking.CrossAccountDelegationOptions.property.delegationRole"></a>
+
+```typescript
+public readonly delegationRole: IRole;
+```
+
+- *Type:* aws-cdk-lib.aws_iam.IRole
+
+The delegation role in the parent account.
+
+---
+
+##### `parentHostedZoneName`<sup>Required</sup> <a name="parentHostedZoneName" id="shady-island.networking.CrossAccountDelegationOptions.property.parentHostedZoneName"></a>
+
+```typescript
+public readonly parentHostedZoneName: string;
+```
+
+- *Type:* string
+
+The hosted zone name in the parent account.
+
+---
+
+##### `subdomain`<sup>Required</sup> <a name="subdomain" id="shady-island.networking.CrossAccountDelegationOptions.property.subdomain"></a>
+
+```typescript
+public readonly subdomain: string;
+```
+
+- *Type:* string
+
+The subdomain in the parent hosted zone.
+
+---
+
+##### `assumeRoleRegion`<sup>Optional</sup> <a name="assumeRoleRegion" id="shady-island.networking.CrossAccountDelegationOptions.property.assumeRoleRegion"></a>
+
+```typescript
+public readonly assumeRoleRegion: string;
+```
+
+- *Type:* string
+- *Default:* the Route53 signing region in the current partition
+
+Region from which to obtain temporary credentials.
+
+---
+
+##### `parentHostedZoneId`<sup>Optional</sup> <a name="parentHostedZoneId" id="shady-island.networking.CrossAccountDelegationOptions.property.parentHostedZoneId"></a>
+
+```typescript
+public readonly parentHostedZoneId: string;
+```
+
+- *Type:* string
+- *Default:* hosted zone ID will be looked up based on the zone name
+
+The hosted zone id in the parent account.
+
+---
+
+##### `removalPolicy`<sup>Optional</sup> <a name="removalPolicy" id="shady-island.networking.CrossAccountDelegationOptions.property.removalPolicy"></a>
+
+```typescript
+public readonly removalPolicy: RemovalPolicy;
+```
+
+- *Type:* aws-cdk-lib.RemovalPolicy
+- *Default:* RemovalPolicy.DESTROY
+
+The removal policy to apply.
+
+---
+
+##### `ttl`<sup>Optional</sup> <a name="ttl" id="shady-island.networking.CrossAccountDelegationOptions.property.ttl"></a>
 
 ```typescript
 public readonly ttl: Duration;
@@ -3026,7 +3495,9 @@ const delegationDomainProps: networking.DelegationDomainProps = { ... }
 
 ---
 
-##### `parentHostedZone`<sup>Required</sup> <a name="parentHostedZone" id="shady-island.networking.DelegationDomainProps.property.parentHostedZone"></a>
+##### ~~`parentHostedZone`~~<sup>Required</sup> <a name="parentHostedZone" id="shady-island.networking.DelegationDomainProps.property.parentHostedZone"></a>
+
+- *Deprecated:* - Use Domain with DomainZone.fromDelegation instead
 
 ```typescript
 public readonly parentHostedZone: IPublicHostedZone;
@@ -3040,7 +3511,9 @@ The "zone name" is needed.
 
 ---
 
-##### `subdomain`<sup>Required</sup> <a name="subdomain" id="shady-island.networking.DelegationDomainProps.property.subdomain"></a>
+##### ~~`subdomain`~~<sup>Required</sup> <a name="subdomain" id="shady-island.networking.DelegationDomainProps.property.subdomain"></a>
+
+- *Deprecated:* - Use Domain with DomainZone.fromDelegation instead
 
 ```typescript
 public readonly subdomain: string;
@@ -3052,7 +3525,70 @@ The subdomain in the parent hosted zone.
 
 ---
 
-##### `removalPolicy`<sup>Optional</sup> <a name="removalPolicy" id="shady-island.networking.DelegationDomainProps.property.removalPolicy"></a>
+##### ~~`removalPolicy`~~<sup>Optional</sup> <a name="removalPolicy" id="shady-island.networking.DelegationDomainProps.property.removalPolicy"></a>
+
+- *Deprecated:* - Use Domain with DomainZone.fromDelegation instead
+
+```typescript
+public readonly removalPolicy: RemovalPolicy;
+```
+
+- *Type:* aws-cdk-lib.RemovalPolicy
+- *Default:* RemovalPolicy.DESTROY
+
+The removal policy to apply.
+
+---
+
+### DelegationOptions <a name="DelegationOptions" id="shady-island.networking.DelegationOptions"></a>
+
+Options for a hosted zone delegated from a parent zone in the same account.
+
+#### Initializer <a name="Initializer" id="shady-island.networking.DelegationOptions.Initializer"></a>
+
+```typescript
+import { networking } from 'shady-island'
+
+const delegationOptions: networking.DelegationOptions = { ... }
+```
+
+#### Properties <a name="Properties" id="Properties"></a>
+
+| **Name** | **Type** | **Description** |
+| --- | --- | --- |
+| <code><a href="#shady-island.networking.DelegationOptions.property.parentHostedZone">parentHostedZone</a></code> | <code>aws-cdk-lib.aws_route53.IPublicHostedZone</code> | The parent/delegating hosted zone. |
+| <code><a href="#shady-island.networking.DelegationOptions.property.subdomain">subdomain</a></code> | <code>string</code> | The subdomain in the parent hosted zone. |
+| <code><a href="#shady-island.networking.DelegationOptions.property.removalPolicy">removalPolicy</a></code> | <code>aws-cdk-lib.RemovalPolicy</code> | The removal policy to apply. |
+
+---
+
+##### `parentHostedZone`<sup>Required</sup> <a name="parentHostedZone" id="shady-island.networking.DelegationOptions.property.parentHostedZone"></a>
+
+```typescript
+public readonly parentHostedZone: IPublicHostedZone;
+```
+
+- *Type:* aws-cdk-lib.aws_route53.IPublicHostedZone
+
+The parent/delegating hosted zone.
+
+The "zone name" is needed.
+
+---
+
+##### `subdomain`<sup>Required</sup> <a name="subdomain" id="shady-island.networking.DelegationOptions.property.subdomain"></a>
+
+```typescript
+public readonly subdomain: string;
+```
+
+- *Type:* string
+
+The subdomain in the parent hosted zone.
+
+---
+
+##### `removalPolicy`<sup>Optional</sup> <a name="removalPolicy" id="shady-island.networking.DelegationOptions.property.removalPolicy"></a>
 
 ```typescript
 public readonly removalPolicy: RemovalPolicy;
@@ -3328,6 +3864,102 @@ certificate doesn't match any deeper than that.
 
 ---
 
+### DomainProps <a name="DomainProps" id="shady-island.networking.DomainProps"></a>
+
+Constructor properties for Domain.
+
+#### Initializer <a name="Initializer" id="shady-island.networking.DomainProps.Initializer"></a>
+
+```typescript
+import { networking } from 'shady-island'
+
+const domainProps: networking.DomainProps = { ... }
+```
+
+#### Properties <a name="Properties" id="Properties"></a>
+
+| **Name** | **Type** | **Description** |
+| --- | --- | --- |
+| <code><a href="#shady-island.networking.DomainProps.property.zone">zone</a></code> | <code><a href="#shady-island.networking.DomainZone">DomainZone</a></code> | The source of the hosted zone for this domain. |
+
+---
+
+##### `zone`<sup>Required</sup> <a name="zone" id="shady-island.networking.DomainProps.property.zone"></a>
+
+```typescript
+public readonly zone: DomainZone;
+```
+
+- *Type:* <a href="#shady-island.networking.DomainZone">DomainZone</a>
+
+The source of the hosted zone for this domain.
+
+Use one of the static methods of DomainZone to create this value.
+
+---
+
+### DomainZoneConfig <a name="DomainZoneConfig" id="shady-island.networking.DomainZoneConfig"></a>
+
+The result of binding a DomainZone to a scope.
+
+#### Initializer <a name="Initializer" id="shady-island.networking.DomainZoneConfig.Initializer"></a>
+
+```typescript
+import { networking } from 'shady-island'
+
+const domainZoneConfig: networking.DomainZoneConfig = { ... }
+```
+
+#### Properties <a name="Properties" id="Properties"></a>
+
+| **Name** | **Type** | **Description** |
+| --- | --- | --- |
+| <code><a href="#shady-island.networking.DomainZoneConfig.property.hostedZone">hostedZone</a></code> | <code>aws-cdk-lib.aws_route53.IHostedZone</code> | The hosted zone that contains records for the domain. |
+| <code><a href="#shady-island.networking.DomainZoneConfig.property.delegation">delegation</a></code> | <code>constructs.IDependable</code> | The delegation from the parent zone. |
+| <code><a href="#shady-island.networking.DomainZoneConfig.property.removalPolicy">removalPolicy</a></code> | <code>aws-cdk-lib.RemovalPolicy</code> | The removal policy to apply to other resources created for the domain. |
+
+---
+
+##### `hostedZone`<sup>Required</sup> <a name="hostedZone" id="shady-island.networking.DomainZoneConfig.property.hostedZone"></a>
+
+```typescript
+public readonly hostedZone: IHostedZone;
+```
+
+- *Type:* aws-cdk-lib.aws_route53.IHostedZone
+
+The hosted zone that contains records for the domain.
+
+---
+
+##### `delegation`<sup>Optional</sup> <a name="delegation" id="shady-island.networking.DomainZoneConfig.property.delegation"></a>
+
+```typescript
+public readonly delegation: IDependable;
+```
+
+- *Type:* constructs.IDependable
+- *Default:* the hosted zone needs no new delegation
+
+The delegation from the parent zone.
+
+DNS validation of a certificate can't succeed until this exists.
+
+---
+
+##### `removalPolicy`<sup>Optional</sup> <a name="removalPolicy" id="shady-island.networking.DomainZoneConfig.property.removalPolicy"></a>
+
+```typescript
+public readonly removalPolicy: RemovalPolicy;
+```
+
+- *Type:* aws-cdk-lib.RemovalPolicy
+- *Default:* no removal policy is applied
+
+The removal policy to apply to other resources created for the domain.
+
+---
+
 ### ElasticIpProps <a name="ElasticIpProps" id="shady-island.networking.ElasticIpProps"></a>
 
 Constructor properties for ElasticIp.
@@ -3380,7 +4012,9 @@ const existingZoneDomainProps: networking.ExistingZoneDomainProps = { ... }
 
 ---
 
-##### `hostedZone`<sup>Required</sup> <a name="hostedZone" id="shady-island.networking.ExistingZoneDomainProps.property.hostedZone"></a>
+##### ~~`hostedZone`~~<sup>Required</sup> <a name="hostedZone" id="shady-island.networking.ExistingZoneDomainProps.property.hostedZone"></a>
+
+- *Deprecated:* - Use Domain with DomainZone.fromHostedZone instead
 
 ```typescript
 public readonly hostedZone: IHostedZone;
@@ -5059,13 +5693,125 @@ public readonly props: {[ key: string ]: any};
 ---
 
 
+### DomainZone <a name="DomainZone" id="shady-island.networking.DomainZone"></a>
+
+The source of the hosted zone for a Domain.
+
+Use one of the static methods to choose between an existing hosted zone and a
+new one that is delegated from a parent zone.
+
+#### Initializers <a name="Initializers" id="shady-island.networking.DomainZone.Initializer"></a>
+
+```typescript
+import { networking } from 'shady-island'
+
+new networking.DomainZone()
+```
+
+| **Name** | **Type** | **Description** |
+| --- | --- | --- |
+
+---
+
+#### Methods <a name="Methods" id="Methods"></a>
+
+| **Name** | **Description** |
+| --- | --- |
+| <code><a href="#shady-island.networking.DomainZone.bind">bind</a></code> | Creates any resources this zone needs. |
+
+---
+
+##### `bind` <a name="bind" id="shady-island.networking.DomainZone.bind"></a>
+
+```typescript
+public bind(scope: Construct): DomainZoneConfig
+```
+
+Creates any resources this zone needs.
+
+The Domain construct calls this.
+
+###### `scope`<sup>Required</sup> <a name="scope" id="shady-island.networking.DomainZone.bind.parameter.scope"></a>
+
+- *Type:* constructs.Construct
+
+The scope in which to create the resources.
+
+---
+
+#### Static Functions <a name="Static Functions" id="Static Functions"></a>
+
+| **Name** | **Description** |
+| --- | --- |
+| <code><a href="#shady-island.networking.DomainZone.fromCrossAccountDelegation">fromCrossAccountDelegation</a></code> | Creates a hosted zone delegated from a parent zone in another account. |
+| <code><a href="#shady-island.networking.DomainZone.fromDelegation">fromDelegation</a></code> | Creates a hosted zone delegated from a parent zone in the same account. |
+| <code><a href="#shady-island.networking.DomainZone.fromHostedZone">fromHostedZone</a></code> | Uses an existing hosted zone. |
+
+---
+
+##### `fromCrossAccountDelegation` <a name="fromCrossAccountDelegation" id="shady-island.networking.DomainZone.fromCrossAccountDelegation"></a>
+
+```typescript
+import { networking } from 'shady-island'
+
+networking.DomainZone.fromCrossAccountDelegation(options: CrossAccountDelegationOptions)
+```
+
+Creates a hosted zone delegated from a parent zone in another account.
+
+###### `options`<sup>Required</sup> <a name="options" id="shady-island.networking.DomainZone.fromCrossAccountDelegation.parameter.options"></a>
+
+- *Type:* <a href="#shady-island.networking.CrossAccountDelegationOptions">CrossAccountDelegationOptions</a>
+
+The delegation options.
+
+---
+
+##### `fromDelegation` <a name="fromDelegation" id="shady-island.networking.DomainZone.fromDelegation"></a>
+
+```typescript
+import { networking } from 'shady-island'
+
+networking.DomainZone.fromDelegation(options: DelegationOptions)
+```
+
+Creates a hosted zone delegated from a parent zone in the same account.
+
+###### `options`<sup>Required</sup> <a name="options" id="shady-island.networking.DomainZone.fromDelegation.parameter.options"></a>
+
+- *Type:* <a href="#shady-island.networking.DelegationOptions">DelegationOptions</a>
+
+The delegation options.
+
+---
+
+##### `fromHostedZone` <a name="fromHostedZone" id="shady-island.networking.DomainZone.fromHostedZone"></a>
+
+```typescript
+import { networking } from 'shady-island'
+
+networking.DomainZone.fromHostedZone(hostedZone: IHostedZone)
+```
+
+Uses an existing hosted zone.
+
+###### `hostedZone`<sup>Required</sup> <a name="hostedZone" id="shady-island.networking.DomainZone.fromHostedZone.parameter.hostedZone"></a>
+
+- *Type:* aws-cdk-lib.aws_route53.IHostedZone
+
+The hosted zone that contains records for the domain.
+
+---
+
+
+
 ## Protocols <a name="Protocols" id="Protocols"></a>
 
 ### IDomain <a name="IDomain" id="shady-island.networking.IDomain"></a>
 
 - *Extends:* constructs.IConstruct
 
-- *Implemented By:* <a href="#shady-island.networking.BaseDomain">BaseDomain</a>, <a href="#shady-island.networking.CrossAccountDelegationDomain">CrossAccountDelegationDomain</a>, <a href="#shady-island.networking.DelegationDomain">DelegationDomain</a>, <a href="#shady-island.networking.ExistingZoneDomain">ExistingZoneDomain</a>, <a href="#shady-island.networking.IDomain">IDomain</a>
+- *Implemented By:* <a href="#shady-island.networking.BaseDomain">BaseDomain</a>, <a href="#shady-island.networking.CrossAccountDelegationDomain">CrossAccountDelegationDomain</a>, <a href="#shady-island.networking.DelegationDomain">DelegationDomain</a>, <a href="#shady-island.networking.Domain">Domain</a>, <a href="#shady-island.networking.ExistingZoneDomain">ExistingZoneDomain</a>, <a href="#shady-island.networking.IDomain">IDomain</a>
 
 A DNS domain and its wildcard X.509 certificate.
 
