@@ -1,4 +1,4 @@
-import { Lazy } from "aws-cdk-lib";
+import { Lazy, ValidationError } from "aws-cdk-lib";
 import type { AutoScalingGroup } from "aws-cdk-lib/aws-autoscaling";
 import {
   IConnectable,
@@ -75,11 +75,14 @@ export class Starter implements IConnectable, IGrantable {
    *
    * @param template - The launch template
    * @returns a new Starter
-   * @throws Error if the Launch Template user data is undefined
+   * @throws ValidationError if the Launch Template user data is undefined
    */
   public static forLaunchTemplate(template: LaunchTemplate): Starter {
     if (!template.userData) {
-      throw new Error("You must supply a Launch Template with user data");
+      throw new ValidationError(
+        "You must supply a Launch Template with user data",
+        template
+      );
     }
     return new Starter(template);
   }

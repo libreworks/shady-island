@@ -3,9 +3,26 @@ import { Vpc } from "aws-cdk-lib/aws-ec2";
 import { FileSystem } from "aws-cdk-lib/aws-efs";
 import { Bucket } from "aws-cdk-lib/aws-s3";
 import { Secret } from "aws-cdk-lib/aws-secretsmanager";
+import { StringParameter } from "aws-cdk-lib/aws-ssm";
 import { ShellCommands } from "../../src/configuration/commands";
 
 describe("ShellCommands", () => {
+  describe("#hasUnsafeCharacters", () => {
+    test.each(['a"b', "a$b", "a`b", "a\\b", "a\nb"])(
+      "returns true for %j",
+      (text) => {
+        expect(ShellCommands.hasUnsafeCharacters(text)).toBe(true);
+      }
+    );
+
+    test.each(["", "/run/secrets/nginx/tls.key", "a b'c*?~!#%&()"])(
+      "returns false for %j",
+      (text) => {
+        expect(ShellCommands.hasUnsafeCharacters(text)).toBe(false);
+      }
+    );
+  });
+
   describe("#syncFromBucket", () => {
     let app: App;
     let stack: Stack;
@@ -49,6 +66,41 @@ describe("ShellCommands", () => {
       });
       expect(actual).toStrictEqual([
         `aws --region us-east-1 s3 sync --only-show-errors "s3://${bucket.bucketName}/my-key" "/path/to/dir"`,
+      ]);
+    });
+  });
+
+  describe("#downloadParameter", () => {
+    test("works as expected", () => {
+      const app = new App();
+      const stack = new Stack(app, "Stack", { env: { region: "us-east-2" } });
+      const parameter = StringParameter.fromSecureStringParameterAttributes(
+        stack,
+        "Parameter",
+        { parameterName: "/app/password" }
+      );
+      const destination = "/run/secrets/password";
+      const actual = ShellCommands.downloadParameter(parameter, destination);
+      expect(actual).toStrictEqual([
+        `aws --region us-east-2 ssm get-parameter --name "${parameter.parameterArn}" --with-decryption --query Parameter.Value --output text > "${destination}"`,
+      ]);
+    });
+
+    test("uses the ARN of a parameter shared from another account", () => {
+      const app = new App();
+      const stack = new Stack(app, "Stack", {
+        env: { account: "111111111111", region: "us-east-2" },
+      });
+      const arn =
+        "arn:aws:ssm:us-east-2:222222222222:parameter/shared/password";
+      const parameter = StringParameter.fromStringParameterArn(
+        stack,
+        "Parameter",
+        arn
+      );
+      const actual = ShellCommands.downloadParameter(parameter, "/tmp/x");
+      expect(actual).toStrictEqual([
+        `aws --region us-east-2 ssm get-parameter --name "${arn}" --with-decryption --query Parameter.Value --output text > "/tmp/x"`,
       ]);
     });
   });

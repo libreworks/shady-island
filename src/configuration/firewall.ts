@@ -1,3 +1,4 @@
+import { UnscopedValidationError } from "aws-cdk-lib";
 import { Port, Protocol } from "aws-cdk-lib/aws-ec2";
 import { Address } from "../networking/address";
 import { collate } from "../util";
@@ -175,13 +176,20 @@ class IptablesRules implements IFirewallRules {
     return this.outbound(port, Address.anyIpv6());
   }
 
+  /**
+   * Throws if iptables rules can't be rendered for a protocol.
+   *
+   * @param protocol - The IP protocol of the port
+   * @throws UnscopedValidationError if the protocol is not TCP, UDP, ICMP, or
+   *   ICMPv6
+   */
   private validateProtocol(protocol: any) {
     if (
       ![Protocol.TCP, Protocol.UDP, Protocol.ICMP, Protocol.ICMPV6].includes(
         protocol
       )
     ) {
-      throw new Error(
+      throw new UnscopedValidationError(
         `iptables does not support rules for the protocol: ${protocol}`
       );
     }

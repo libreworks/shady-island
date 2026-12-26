@@ -7,9 +7,11 @@ These classes help configure EC2 instances when they launch.
   - `BucketSyncAddOn` – Downloads files from an S3 bucket to directories on the instance
   - `ElasticFileSystemAddOn` – Mounts an EFS file system on the instance
   - `InstanceFirewallAddOn` – Configures an on-instance firewall
+  - `SecretFilesAddOn` – Writes secrets from Secrets Manager or Parameter Store to files on the instance
   - `UpdateRoute53AddOn` – Creates or updates DNS records with the instance's public IP addresses
 - `InstanceFirewall` – A class that produces the commands to configure an on-instance firewall (e.g. `iptables`)
 - `ShellCommands` – A utility class that provides POSIX shell commands for User Data scripts
+- `Unit` – A builder for the contents of systemd unit files
 
 ## Starter
 
@@ -49,7 +51,7 @@ class HelloWorldAddOn implements IStarterAddOn {
 }
 ```
 
-This library includes four add-ons.
+This library includes five add-ons.
 
 #### `BucketSyncAddOn`
 
@@ -110,6 +112,51 @@ firewall.inboundFromAnyIpv4(Port.HTTP); // This rule is included, too
 
 You'll probably want the firewall configured before anything else, so give it a low priority.
 
+#### `SecretFilesAddOn`
+
+The `SecretFilesAddOn` writes secrets to files on the instance, one file per secret. The keys of the `files` object are paths relative to the `directory`, and they can include subdirectories. Each value is a `SecretFile`, which comes from either Secrets Manager (`SecretFile.secretsManager`) or Parameter Store (`SecretFile.parameterStore`), and can set the owner, group, and mode of its file. This add-on also grants the instance read access to each secret or parameter.
+
+```typescript
+import { Duration } from "aws-cdk-lib";
+import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
+import { IStringParameter } from "aws-cdk-lib/aws-ssm";
+import { SecretFile, SecretFilesAddOn } from "shady-island/lib/configuration";
+
+declare const databaseSecret: ISecret;
+declare const tlsKey: ISecret;
+declare const apiToken: IStringParameter;
+
+starter.withAddOns(
+  new SecretFilesAddOn(
+    {
+      "database.json": SecretFile.secretsManager(databaseSecret, {
+        chown: "app",
+      }),
+      "nginx/tls.key": SecretFile.secretsManager(tlsKey, {
+        chown: "www-data",
+        chmod: 440,
+      }),
+      "api-token": SecretFile.parameterStore(apiToken, { chown: "app" }),
+    },
+    {
+      unitName: "app-secrets",
+      requiredBy: ["app.service", "nginx.service"],
+      lifetime: Duration.hours(1),
+    }
+  )
+);
+```
+
+By default, the files go in `/run/secrets`, and each one is owned by root with mode `0400`. Write `chmod` as the digits of the mode, such as `440`, not as an octal literal like `0o440`. Secrets Manager secrets must be stored as a `SecretString`. Parameters can be a `String` or a `SecureString`; a `SecureString` is decrypted. Parameters shared from another account work, too. If it uses a customer managed KMS key, import it with `StringParameter.fromSecureStringParameterAttributes` and its `encryptionKey`, so the instance can decrypt it.
+
+The `/run` directory is a tmpfs, so secrets never touch persistent storage, but they disappear on every reboot. User Data only runs on first boot, so this add-on installs a systemd unit (named by `unitName`, `secrets` by default) that downloads the secrets on every boot. User Data starts the unit right away, so scripts with a higher priority than this add-on's (`3` by default) can read the files. Each file is replaced atomically, so readers never see a partial file.
+
+The units in `requiredBy` start after the secrets are downloaded, and they won't start if the download fails. You can also declare `Requires=` and `After=` on the secrets unit in your own unit files. On first boot, your services need to start _after_ this add-on's script, so install and start them in scripts with a higher priority, or disable them in your custom AMI. On Debian and Ubuntu, `apt install` starts services right away, so don't install them in a script with a lower priority. As a safeguard, this add-on restarts any unit in `requiredBy` that's already running.
+
+If you set the `lifetime`, a systemd timer downloads the secrets again that often, with a small random delay. A file is only replaced if its contents changed, and a failed refresh leaves the previous files in place. The timer doesn't reload any services. If a service only reads its secrets at startup, you can reload it with a systemd path unit (see `Unit` below).
+
+The instance needs the AWS CLI and systemd installed for this to work.
+
 #### `UpdateRoute53AddOn`
 
 The `UpdateRoute53AddOn` creates or updates DNS records in a Route 53 hosted zone with the instance's public-facing IP addresses. It's useful for instances that don't have a fixed IP address. By default, it upserts only an `A` record, but it can also upsert an `AAAA` record.
@@ -153,6 +200,45 @@ const commands: string[] = firewall.buildCommands();
 
 The `buildCommands` method returns `iptables` and `ip6tables` commands. Loopback traffic and established connections are always allowed, and everything else not explicitly declared is rejected. The rules are saved to `/etc/iptables/rules.v4` and `/etc/iptables/rules.v6`, so they persist across reboots if the `iptables-persistent` package is installed.
 
+## Unit
+
+The `Unit` class builds the contents of a systemd unit file. Each call to `addCategory` adds a section, like `[Service]`, with the given settings. The `render` method returns the file contents, with the sections in the order you added them.
+
+An object can't repeat a key, so give settings with several values (e.g. `After` or `Environment`) a single space-separated value.
+
+This example reloads nginx whenever the `SecretFilesAddOn` changes its TLS key.
+
+```typescript
+import { ShellCommands, Unit } from "shady-island/lib/configuration";
+
+const pathUnit = new Unit()
+  .addCategory("Unit", { Description: "Watch the nginx TLS key" })
+  .addCategory("Path", { PathChanged: "/run/secrets/nginx/tls.key" })
+  .addCategory("Install", { WantedBy: "multi-user.target" });
+const serviceUnit = new Unit()
+  .addCategory("Unit", { Description: "Reload nginx" })
+  .addCategory("Service", {
+    Type: "oneshot",
+    ExecStart: "/usr/bin/systemctl try-reload-or-restart nginx.service",
+  });
+
+starter.addScript(
+  20,
+  ...ShellCommands.outputFile(
+    pathUnit.render(),
+    "/etc/systemd/system/nginx-tls.path"
+  ),
+  ...ShellCommands.outputFile(
+    serviceUnit.render(),
+    "/etc/systemd/system/nginx-tls.service"
+  ),
+  "systemctl daemon-reload",
+  "systemctl enable --now nginx-tls.path"
+);
+```
+
+When the key file changes, systemd starts `nginx-tls.service`, which reloads nginx if it's running.
+
 ## ShellCommands
 
 The `ShellCommands` class has static methods that produce POSIX shell commands for User Data scripts. Each method returns an array of strings.
@@ -162,7 +248,9 @@ The `ShellCommands` class has static methods that produce POSIX shell commands f
 | `addDirectory`              | Creates a directory with `mkdir`, or with `install` if owner or group is given |
 | `changeOwnership`           | Changes the owner and/or group of a file using `chown` or `chgrp`              |
 | `disableUnattendedUpgrades` | Disables unattended package upgrades on Debian and Ubuntu                      |
+| `downloadParameter`         | Downloads a Parameter Store parameter to a file                                |
 | `downloadSecret`            | Downloads a Secrets Manager secret to a file                                   |
+| `hasUnsafeCharacters`       | Checks whether text is unsafe inside a double-quoted shell string              |
 | `installAptPackages`        | Adds APT repositories, then installs packages                                  |
 | `mountElasticFileSystem`    | Mounts an EFS file system at a directory                                       |
 | `outputFile`                | Writes the contents of a string to a file using a heredoc                      |
@@ -193,4 +281,4 @@ userData.addCommands(
 secret.grantRead(instance);
 ```
 
-Methods that call AWS (`downloadSecret` and `syncFromBucket`) don't grant any permissions. Methods that connect to other resources (`mountElasticFileSystem`) don't allow any network traffic. The add-ons above take care of both, so prefer them when they fit.
+Methods that call AWS (`downloadParameter`, `downloadSecret`, and `syncFromBucket`) don't grant any permissions. Methods that connect to other resources (`mountElasticFileSystem`) don't allow any network traffic. The add-ons above take care of both, so prefer them when they fit.

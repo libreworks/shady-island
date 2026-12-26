@@ -1,6 +1,7 @@
 import type { IFileSystem } from "aws-cdk-lib/aws-efs";
 import type { IBucket } from "aws-cdk-lib/aws-s3";
 import type { ISecret } from "aws-cdk-lib/aws-secretsmanager";
+import type { IStringParameter } from "aws-cdk-lib/aws-ssm";
 
 /**
  * Options for the `ShellCommands.outputFile` method.
@@ -61,6 +62,20 @@ export interface InstallAptPackagesOptions {
  * A utility class that provides POSIX shell commands for User Data scripts.
  */
 export class ShellCommands {
+  /**
+   * Checks whether text is unsafe to place inside a double-quoted shell string.
+   *
+   * Inside double quotes, `"` ends the string, `$` and `` ` `` start
+   * expansions, `\` escapes the next character, and a newline ends the
+   * command. Text without these characters is passed through literally.
+   *
+   * @param text - The text to check, such as a file path
+   * @returns Whether `text` contains `"`, `$`, `` ` ``, `\`, or a newline
+   */
+  public static hasUnsafeCharacters(text: string): boolean {
+    return /["$`\\\n]/.test(text);
+  }
+
   /**
    * Writes the literal contents of a string to a destination file.
    *
@@ -163,6 +178,29 @@ export class ShellCommands {
 
     return [
       `aws --region ${region} secretsmanager get-secret-value --secret-id "${secret.secretArn}" --query SecretString --output text > "${destination}"`,
+    ];
+  }
+
+  /**
+   * Gets the command to download an SSM Parameter Store parameter to a file.
+   *
+   * Works with `String` and `SecureString` parameters; `SecureString` values
+   * are decrypted. The parameter is fetched by ARN, so parameters shared from
+   * another account work too. Be sure to grant your autoscaling group or EC2
+   * instance read access.
+   *
+   * @param parameter - The parameter to download
+   * @param destination - The local filesystem path where the value is stored
+   * @returns The shell commands
+   */
+  public static downloadParameter(
+    parameter: IStringParameter,
+    destination: string
+  ): string[] {
+    const region = parameter.env.region;
+
+    return [
+      `aws --region ${region} ssm get-parameter --name "${parameter.parameterArn}" --with-decryption --query Parameter.Value --output text > "${destination}"`,
     ];
   }
 
