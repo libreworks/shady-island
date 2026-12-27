@@ -2,6 +2,7 @@ import type { IFileSystem } from "aws-cdk-lib/aws-efs";
 import type { IBucket } from "aws-cdk-lib/aws-s3";
 import type { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import type { IStringParameter } from "aws-cdk-lib/aws-ssm";
+import type { FileSystemType } from "./filesystem";
 
 /**
  * Options for the `ShellCommands.outputFile` method.
@@ -74,6 +75,32 @@ export class ShellCommands {
    */
   public static hasUnsafeCharacters(text: string): boolean {
     return /["$`\\\n]/.test(text);
+  }
+
+  /**
+   * Wraps commands in a POSIX subshell.
+   *
+   * The result is an opening `(`, each command indented by two spaces, and a
+   * closing `)`. Variables set and `exit` called inside the subshell don't
+   * affect the rest of the script. With no commands, the result is empty,
+   * because `( )` is a syntax error; the suffix is dropped too.
+   *
+   * Don't pass commands that contain a heredoc, such as those from
+   * `outputFile`. The indentation would be added to the file's contents, and
+   * the indented delimiter would never end the heredoc.
+   *
+   * @param commands - The commands to run in the subshell
+   * @param suffix - Shell code appended after the closing `)`, separated by a
+   *   space, such as `|| echo "failed" >&2` to act on the subshell's exit
+   *   status
+   * @returns The shell commands, or none if `commands` is empty
+   */
+  public static subshell(commands: string[], suffix?: string): string[] {
+    if (commands.length === 0) {
+      return [];
+    }
+    const end = suffix ? `) ${suffix}` : ")";
+    return ["(", ...commands.map((command) => `  ${command}`), end];
   }
 
   /**
@@ -302,5 +329,50 @@ export class ShellCommands {
     }
 
     return commands;
+  }
+
+  /**
+   * Gets commands that mount a device by UUID and keep it mounted on reboot.
+   *
+   * The commands add an `fstab` entry for the device's UUID unless one
+   * exists, reload systemd so it generates the mount unit, create the mount
+   * point, and mount it.
+   *
+   * The commands use only POSIX shell syntax and leave the caller's shell
+   * variables unchanged. If the device has no filesystem UUID, they log an
+   * error and write no `fstab` entry, so the final `mount` fails. To check the result,
+   * run `mountpoint -q` on the mount point afterward.
+   *
+   * @param device - The device path, or a shell expression such as `$device`
+   * @param mountPoint - The absolute path to mount the device at, with no
+   *   whitespace, which `fstab` would treat as a field separator
+   * @param type - The filesystem type on the device
+   * @param mountOptions - The mount options, joined with commas in `fstab`
+   * @returns The shell commands.
+   */
+  public static mountVolume(
+    device: string,
+    mountPoint: string,
+    type: FileSystemType,
+    mountOptions: string[]
+  ): string[] {
+    const entry = `UUID=$uuid ${mountPoint} ${type.name} ${mountOptions.join(
+      ","
+    )} 0 2`;
+    return [
+      // A subshell keeps the uuid variable out of the caller's shell.
+      ...ShellCommands.subshell([
+        `uuid=$(blkid -s UUID -o value "${device}")`,
+        'if [ -n "$uuid" ]; then',
+        `  grep -q "^UUID=$uuid " /etc/fstab || echo "${entry}" >> /etc/fstab`,
+        "else",
+        `  echo "No filesystem UUID found on ${device}" >&2`,
+        "fi",
+      ]),
+      // Regenerate mount units, so RequiresMountsFor= works before a reboot.
+      "systemctl daemon-reload",
+      ...ShellCommands.addDirectory(mountPoint),
+      `mount "${mountPoint}"`,
+    ];
   }
 }

@@ -5,10 +5,12 @@ These classes help configure EC2 instances when they launch.
 - `Starter` – A class that orchestrates the startup process of EC2 instances using add-ons and prioritized scripts
 - Add-ons for the `Starter`
   - `BucketSyncAddOn` – Downloads files from an S3 bucket to directories on the instance
+  - `ElasticBlockStoreAddOn` – Attaches an EBS volume, formats it if it's blank, and mounts it
   - `ElasticFileSystemAddOn` – Mounts an EFS file system on the instance
   - `InstanceFirewallAddOn` – Configures an on-instance firewall
   - `SecretFilesAddOn` – Writes secrets from Secrets Manager or Parameter Store to files on the instance
   - `UpdateRoute53AddOn` – Creates or updates DNS records with the instance's public IP addresses
+- `FileSystemType` – A filesystem type for the `ElasticBlockStoreAddOn`, like XFS or ext4
 - `InstanceFirewall` – A class that produces the commands to configure an on-instance firewall (e.g. `iptables`)
 - `ShellCommands` – A utility class that provides POSIX shell commands for User Data scripts
 - `Unit` – A builder for the contents of systemd unit files
@@ -51,7 +53,7 @@ class HelloWorldAddOn implements IStarterAddOn {
 }
 ```
 
-This library includes five add-ons.
+This library includes six add-ons.
 
 #### `BucketSyncAddOn`
 
@@ -72,6 +74,71 @@ starter.withAddOns(
 ```
 
 The instance needs the AWS CLI installed for this to work.
+
+#### `ElasticBlockStoreAddOn`
+
+The `ElasticBlockStoreAddOn` attaches an EBS volume to the instance on first boot, formats it if it's blank, and mounts it. This lets an instance keep its data on a volume that outlives the instance, so a replacement instance picks up right where the old one left off. This add-on also grants the instance permission to attach the volume.
+
+```typescript
+import { RemovalPolicy, Size } from "aws-cdk-lib";
+import { UpdatePolicy } from "aws-cdk-lib/aws-autoscaling";
+import { InstanceType, MachineImage, Volume } from "aws-cdk-lib/aws-ec2";
+import {
+  ElasticBlockStoreAddOn,
+  FileSystemType,
+  Starter,
+} from "shady-island/lib/configuration";
+import { SingletonLaunchTemplate } from "shady-island/lib/networking";
+
+declare const networkInterface: NetworkInterface;
+
+const volume = new Volume(stack, "Volume", {
+  availabilityZone: networkInterface.subnet.availabilityZone,
+  size: Size.gibibytes(50),
+  encrypted: true,
+  removalPolicy: RemovalPolicy.RETAIN,
+});
+const launchTemplate = new SingletonLaunchTemplate(stack, "LaunchTemplate", {
+  networkInterface,
+  instanceType: new InstanceType("t4g.small"),
+  machineImage: MachineImage.latestAmazonLinux2023(),
+});
+launchTemplate.createAutoScalingGroup("Group", {
+  vpc,
+  updatePolicy: UpdatePolicy.rollingUpdate({
+    minInstancesInService: 0,
+    maxBatchSize: 1,
+  }),
+});
+
+Starter.forLaunchTemplate(launchTemplate).withAddOns(
+  new ElasticBlockStoreAddOn(volume, "/srv/data", {
+    filesystem: { type: FileSystemType.XFS, mkfsOptions: ["-L", "data"] },
+    mountOptions: ["defaults", "nofail", "noatime"],
+    chown: "www-data",
+    chgrp: "www-data",
+    chmod: 2775,
+  })
+);
+```
+
+The volume is only formatted if it has no filesystem, and `chown`, `chgrp`, and `chmod` are only applied right after formatting, so changes you make later are kept. Use a `FileSystemType` constant (`XFS`, `EXT4`, or `BTRFS`), or `FileSystemType.of` for any other type the instance supports. Each entry of `mkfsOptions` is passed to `mkfs` as one argument, so put a flag and its value in separate entries. The volume is mounted by UUID with an `/etc/fstab` entry, so it stays mounted after a reboot. By default, the device name is `/dev/xvdf` and the mount options are `defaults` and `nofail`.
+
+An EBS volume can only be attached to one instance at a time, and only in its own Availability Zone. That means:
+
+- The auto-scaling group needs a maximum capacity of one.
+- Every subnet the instance can launch in must be in the volume's Availability Zone. A `SingletonLaunchTemplate` takes care of both.
+- The update policy must terminate the old instance before launching a new one (e.g. `minInstancesInService: 0` for rolling updates, or a minimum healthy percentage of `0` for an instance refresh).
+
+Give the volume a `RemovalPolicy` of `RETAIN`, so deleting the stack doesn't delete your data. If you import a volume with `Volume.fromVolumeAttributes` and it's encrypted with a customer managed KMS key, pass its `encryptionKey`, too. Otherwise, the instance won't get permission to use the key, and attaching the volume fails at boot.
+
+If the volume is missing at boot, `nofail` lets the instance start anyway. Without it, the instance waits 90 seconds and then enters emergency mode, where you can only reach it through the serial console. With it, the mount point is just an empty directory on the root volume, so your services could write to the wrong disk. To prevent that, declare `RequiresMountsFor=/srv/data` in the unit files of services that use the volume.
+
+On first boot, your services need to start _after_ this add-on's script, so install and start them in scripts with a higher priority than this add-on's (`10` by default), or disable them in your custom AMI. On Debian and Ubuntu, `apt install` starts services right away, so don't install them in a script with a lower priority. If your image starts a service on its own, restart it in a script with a higher priority.
+
+If any step fails, the rest of this add-on's steps are skipped and an error is logged, but the rest of the User Data still runs.
+
+The instance needs the AWS CLI and the `mkfs` program for the filesystem (e.g. `xfsprogs` for XFS) installed for this to work.
 
 #### `ElasticFileSystemAddOn`
 
@@ -253,7 +320,9 @@ The `ShellCommands` class has static methods that produce POSIX shell commands f
 | `hasUnsafeCharacters`       | Checks whether text is unsafe inside a double-quoted shell string              |
 | `installAptPackages`        | Adds APT repositories, then installs packages                                  |
 | `mountElasticFileSystem`    | Mounts an EFS file system at a directory                                       |
+| `mountVolume`               | Mounts a formatted device by UUID and adds it to `/etc/fstab`                  |
 | `outputFile`                | Writes the contents of a string to a file using a heredoc                      |
+| `subshell`                  | Wraps commands in a subshell, indenting each one                               |
 | `syncFromBucket`            | Downloads objects from an S3 bucket to directories using `aws s3 sync`         |
 
 ```typescript

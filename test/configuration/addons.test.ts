@@ -1,4 +1,4 @@
-import { App, Duration, Errors, Token, Stack } from "aws-cdk-lib";
+import { App, Duration, Errors, Size, Token, Stack } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import {
   Instance,
@@ -8,10 +8,12 @@ import {
   Port,
   SecurityGroup,
   UserData,
+  Volume,
   Vpc,
 } from "aws-cdk-lib/aws-ec2";
 import { FileSystem } from "aws-cdk-lib/aws-efs";
 import { Role, ServicePrincipal } from "aws-cdk-lib/aws-iam";
+import { Key } from "aws-cdk-lib/aws-kms";
 import { HostedZone } from "aws-cdk-lib/aws-route53";
 import { Bucket } from "aws-cdk-lib/aws-s3";
 import { Secret } from "aws-cdk-lib/aws-secretsmanager";
@@ -23,8 +25,10 @@ import {
   UpdateRoute53AddOn,
   SecretFile,
   SecretFilesAddOn,
+  ElasticBlockStoreAddOn,
 } from "../../src/configuration/addons";
 import { ShellCommands } from "../../src/configuration/commands";
+import { FileSystemType } from "../../src/configuration/filesystem";
 import { InstanceFirewall } from "../../src/configuration/firewall";
 import { Starter } from "../../src/configuration/starter";
 
@@ -882,6 +886,223 @@ describe("addons", () => {
             ]),
           },
         });
+      });
+    });
+  });
+
+  describe("ElasticBlockStoreAddOn", () => {
+    let volume: Volume;
+    let instance: Instance;
+    let starter: Starter;
+    const filesystem = { type: FileSystemType.XFS };
+
+    beforeEach(() => {
+      volume = new Volume(stack, "Volume", {
+        availabilityZone: "us-east-1a",
+        size: Size.gibibytes(10),
+      });
+      instance = new Instance(stack, "Instance", {
+        machineImage,
+        instanceType,
+        vpc,
+      });
+      starter = Starter.forInstance(instance);
+    });
+
+    afterEach(() => {
+      // @ts-ignore: TS2322
+      volume = undefined;
+      // @ts-ignore: TS2322
+      instance = undefined;
+      // @ts-ignore: TS2322
+      starter = undefined;
+    });
+
+    describe("#constructor", () => {
+      test.each([
+        ["srv/data", /absolute/],
+        ["/srv/my data", /unsafe character/],
+        ["/srv/data\n", /unsafe character/],
+        ["/srv/$data", /unsafe character/],
+        ['/srv/"data', /unsafe character/],
+      ])("throws for the mount point %j", (mountPoint, message) => {
+        expect(
+          () => new ElasticBlockStoreAddOn(volume, mountPoint, { filesystem })
+        ).toThrow(message);
+      });
+
+      test.each([
+        [{ deviceName: "/dev/xvda" }, /device name/],
+        [{ deviceName: "/dev/sdq" }, /device name/],
+        [{ deviceName: "/dev/nvme1n1" }, /device name/],
+        [{ deviceName: "/dev/sdf" }, undefined],
+        [{ deviceName: "/dev/xvdp" }, undefined],
+        [{ mountOptions: [] }, /cannot be empty/],
+        [{ mountOptions: ["defaults,nofail"] }, /mount option/],
+        [{ mountOptions: ["no fail"] }, /mount option/],
+        [{ mountOptions: [""] }, /mount option/],
+        [{ mountOptions: ["defaults", "noatime"] }, undefined],
+      ])("validates the properties %j", (props, message) => {
+        const create = () =>
+          new ElasticBlockStoreAddOn(volume, "/srv/data", {
+            filesystem,
+            ...props,
+          });
+        if (message) {
+          expect(create).toThrow(message);
+        } else {
+          expect(create).not.toThrow();
+        }
+      });
+
+      test("throws a validation error", () => {
+        expect.assertions(1);
+        try {
+          new ElasticBlockStoreAddOn(volume, "srv", { filesystem });
+        } catch (e) {
+          expect(Errors.isValidationError(e)).toBe(true);
+        }
+      });
+    });
+
+    describe("#configure", () => {
+      test("runs every step inside a subshell", () => {
+        const addOn = new ElasticBlockStoreAddOn(volume, "/srv/data", {
+          filesystem,
+        });
+        starter.withAddOns(addOn);
+        const lines = starter.orderedLines;
+        expect(lines[0]).toBe("(");
+        expect(lines[lines.length - 1]).toMatch(
+          /^\) \|\| echo "Unable to attach and mount volume .* at \/srv\/data" >&2$/
+        );
+        expect(lines.slice(1, -1).every((l) => l.startsWith("  "))).toBe(true);
+      });
+
+      test("uses the default device name, mount options, and no ownership", () => {
+        const addOn = new ElasticBlockStoreAddOn(volume, "/srv/data", {
+          filesystem,
+        });
+        starter.withAddOns(addOn);
+        const script = starter.orderedLines.join("\n");
+        expect(script).toContain('--device "/dev/xvdf" || exit 1');
+        expect(script).toContain(
+          '"/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_vol${volumeId#vol-}" "/dev/xvdf"'
+        );
+        expect(script).toContain('    mkfs -t xfs "$device" || exit 1');
+        expect(script).toContain(
+          "UUID=$uuid /srv/data xfs defaults,nofail 0 2"
+        );
+        expect(script).not.toContain('if [ "$formatted" -eq 1 ]');
+      });
+
+      test("uses custom properties and quotes each mkfs option", () => {
+        const addOn = new ElasticBlockStoreAddOn(volume, "/srv/data", {
+          filesystem: {
+            type: FileSystemType.EXT4,
+            mkfsOptions: ["-L", "app's files"],
+          },
+          deviceName: "/dev/sdg",
+          mountOptions: ["defaults", "noatime"],
+        });
+        starter.withAddOns(addOn);
+        const script = starter.orderedLines.join("\n");
+        expect(script).toContain('--device "/dev/sdg" || exit 1');
+        expect(script).toContain(
+          `    mkfs -t ext4 '-L' 'app'\\''s files' "$device" || exit 1`
+        );
+        expect(script).toContain(
+          "UUID=$uuid /srv/data ext4 defaults,noatime 0 2"
+        );
+      });
+
+      test("formats only when blkid finds no filesystem", () => {
+        const addOn = new ElasticBlockStoreAddOn(volume, "/srv/data", {
+          filesystem,
+        });
+        starter.withAddOns(addOn);
+        expect(starter.orderedLines.join("\n")).toContain(
+          [
+            '  blkid -p "$device" > /dev/null || blkidStatus=$?',
+            '  if [ "$blkidStatus" -eq 2 ]; then',
+            '    mkfs -t xfs "$device" || exit 1',
+            "    formatted=1",
+            '  elif [ "$blkidStatus" -ne 0 ]; then',
+            '    echo "Unable to probe $device for a filesystem" >&2',
+            "    exit 1",
+            "  fi",
+          ].join("\n")
+        );
+      });
+
+      test("sets the mode and ownership only after formatting", () => {
+        const addOn = new ElasticBlockStoreAddOn(volume, "/srv/data", {
+          filesystem,
+          chown: "www-data",
+          chgrp: "www-data",
+          chmod: 2775,
+        });
+        starter.withAddOns(addOn);
+        expect(starter.orderedLines.slice(-7)).toStrictEqual([
+          '  mount "/srv/data"',
+          '  mountpoint -q "/srv/data" || exit 1',
+          '  if [ "$formatted" -eq 1 ]; then',
+          '    chmod 2775 "/srv/data" || exit 1',
+          '    chown www-data:www-data "/srv/data" || exit 1',
+          "  fi",
+          expect.stringMatching(/^\) \|\| echo/),
+        ]);
+      });
+
+      test("uses the priority", () => {
+        const addOn = new ElasticBlockStoreAddOn(volume, "/srv/data", {
+          filesystem,
+          priority: 20,
+        });
+        starter.addScript(15, "echo fifteen").withAddOns(addOn);
+        expect(starter.orderedLines[0]).toBe("echo fifteen");
+      });
+
+      test("grants permission to attach and describe volumes", () => {
+        starter.withAddOns(
+          new ElasticBlockStoreAddOn(volume, "/srv/data", { filesystem })
+        );
+        const template = Template.fromStack(stack);
+        template.hasResourceProperties("AWS::IAM::Policy", {
+          PolicyDocument: {
+            Statement: Match.arrayWith([
+              Match.objectLike({
+                Action: "ec2:AttachVolume",
+                Resource: Match.arrayWith([
+                  Match.objectLike({ "Fn::Join": Match.anyValue() }),
+                ]),
+              }),
+              Match.objectLike({
+                Action: "ec2:DescribeVolumes",
+                Resource: "*",
+              }),
+            ]),
+          },
+        });
+        expect(JSON.stringify(template.toJSON())).not.toContain(
+          "kms:CreateGrant"
+        );
+      });
+
+      test("grants KMS access for a volume with an encryption key", () => {
+        const encryptionKey = new Key(stack, "Key");
+        const encrypted = new Volume(stack, "Encrypted", {
+          availabilityZone: "us-east-1a",
+          size: Size.gibibytes(10),
+          encrypted: true,
+          encryptionKey,
+        });
+        starter.withAddOns(
+          new ElasticBlockStoreAddOn(encrypted, "/srv/data", { filesystem })
+        );
+        expect(JSON.stringify(Template.fromStack(stack).toJSON())).toContain(
+          "kms:CreateGrant"
+        );
       });
     });
   });

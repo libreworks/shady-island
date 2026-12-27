@@ -5,6 +5,7 @@ import { Bucket } from "aws-cdk-lib/aws-s3";
 import { Secret } from "aws-cdk-lib/aws-secretsmanager";
 import { StringParameter } from "aws-cdk-lib/aws-ssm";
 import { ShellCommands } from "../../src/configuration/commands";
+import { FileSystemType } from "../../src/configuration/filesystem";
 
 describe("ShellCommands", () => {
   describe("#hasUnsafeCharacters", () => {
@@ -66,6 +67,58 @@ describe("ShellCommands", () => {
       });
       expect(actual).toStrictEqual([
         `aws --region us-east-1 s3 sync --only-show-errors "s3://${bucket.bucketName}/my-key" "/path/to/dir"`,
+      ]);
+    });
+  });
+
+  describe("#subshell", () => {
+    test("wraps and indents the commands", () => {
+      expect(
+        ShellCommands.subshell(["cd /tmp", "if true; then", "  echo hi", "fi"])
+      ).toStrictEqual([
+        "(",
+        "  cd /tmp",
+        "  if true; then",
+        "    echo hi",
+        "  fi",
+        ")",
+      ]);
+    });
+
+    test("appends the suffix after the closing parenthesis", () => {
+      expect(
+        ShellCommands.subshell(["false"], '|| echo "failed" >&2')
+      ).toStrictEqual(["(", "  false", ') || echo "failed" >&2']);
+    });
+
+    test.each([undefined, '|| echo "failed" >&2'])(
+      "returns nothing without commands (suffix %j)",
+      (suffix) => {
+        expect(ShellCommands.subshell([], suffix)).toStrictEqual([]);
+      }
+    );
+  });
+
+  describe("#mountVolume", () => {
+    test("works as expected", () => {
+      const actual = ShellCommands.mountVolume(
+        "$device",
+        "/srv/data",
+        FileSystemType.XFS,
+        ["defaults", "nofail"]
+      );
+      expect(actual).toStrictEqual([
+        "(",
+        '  uuid=$(blkid -s UUID -o value "$device")',
+        '  if [ -n "$uuid" ]; then',
+        '    grep -q "^UUID=$uuid " /etc/fstab || echo "UUID=$uuid /srv/data xfs defaults,nofail 0 2" >> /etc/fstab',
+        "  else",
+        '    echo "No filesystem UUID found on $device" >&2',
+        "  fi",
+        ")",
+        "systemctl daemon-reload",
+        'mkdir -p "/srv/data"',
+        'mount "/srv/data"',
       ]);
     });
   });
