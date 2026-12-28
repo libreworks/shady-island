@@ -29,7 +29,7 @@ async function createUser(
   const escapedPassword = connection.escape(password);
   let createUserSql = `CREATE USER IF NOT EXISTS ${user} IDENTIFIED BY ${escapedPassword}`;
   console.log(`About to create user: ${user}`);
-  await connection.execute(createUserSql, [password]);
+  await connection.execute(createUserSql);
   console.log(`User created: ${user}`);
 
   // The statement above doesn't modify a user that already exists.
