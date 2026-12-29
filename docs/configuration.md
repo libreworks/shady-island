@@ -5,6 +5,7 @@ These classes help configure EC2 instances when they launch.
 - `Starter` – A class that orchestrates the startup process of EC2 instances using add-ons and prioritized scripts
 - Add-ons for the `Starter`
   - `BucketSyncAddOn` – Downloads files from an S3 bucket to directories on the instance
+  - `CertbotAddOn` – Gets and renews Let's Encrypt certificates with Certbot
   - `ElasticBlockStoreAddOn` – Attaches an EBS volume, formats it if it's blank, and mounts it
   - `ElasticFileSystemAddOn` – Mounts an EFS file system on the instance
   - `InstanceFirewallAddOn` – Configures an on-instance firewall
@@ -53,7 +54,7 @@ class HelloWorldAddOn implements IStarterAddOn {
 }
 ```
 
-This library includes six add-ons.
+This library includes seven add-ons.
 
 #### `BucketSyncAddOn`
 
@@ -74,6 +75,66 @@ starter.withAddOns(
 ```
 
 The instance needs the AWS CLI installed for this to work.
+
+#### `CertbotAddOn`
+
+The `CertbotAddOn` gets Let's Encrypt certificates with Certbot on first boot and sets up deploy hooks for renewals. Each certificate has its own domains and authenticator, and is named after its first domain, minus any leading `*.`, so its files are in `/etc/letsencrypt/live/<name>/`. Depending on the authenticators, this add-on also grants the instance Route 53 permissions or opens port 80 in its security group.
+
+```typescript
+import { IHostedZone } from "aws-cdk-lib/aws-route53";
+import { IBucket } from "aws-cdk-lib/aws-s3";
+import {
+  CertbotAddOn,
+  CertbotAuthenticator,
+} from "shady-island/lib/configuration";
+
+declare const zone: IHostedZone;
+declare const bucket: IBucket;
+
+starter.withAddOns(
+  new CertbotAddOn({
+    certificates: [
+      {
+        domains: ["example.com", "*.example.com"],
+        authenticator: CertbotAuthenticator.route53(zone),
+      },
+      {
+        domains: ["old-brand.org", "www.old-brand.org"],
+        authenticator: CertbotAuthenticator.webroot("/var/www/acme"),
+      },
+    ],
+    email: "admin@example.com",
+    backup: { bucket },
+    deployCommands: ["systemctl reload nginx"],
+  })
+);
+```
+
+Each certificate is issued and renewed on its own, so a failure for one doesn't hold up the others. That makes separate certificates a good fit for domains you don't control, such as a customer's redirect domains: if a customer lets a domain lapse, only its certificate fails to renew. A domain can't appear in more than one certificate.
+
+A `Starter` supports only one `CertbotAddOn`. Every certificate shares Certbot's account, backup, and deploy hooks, so a second add-on would delete the first one's hooks and restore over its state. List every certificate in one add-on instead.
+
+The `CertbotAuthenticator` class has three ways to prove you control the domains:
+
+- `route53` creates `dns-01` TXT records in a hosted zone. Every domain must be in the zone. It supports wildcard domains, and the domains don't have to point at the instance. The instance gets permission to change only the `_acme-challenge` TXT records for the certificate's domains. It needs the `certbot-dns-route53` plugin.
+- `webroot` writes `http-01` challenge files to a directory that your web server serves. The domains must already point at the instance, and your web server must be running when the certificate is requested.
+- `standalone` runs Certbot's own web server on port 80, so port 80 must be free during issuance and every renewal. By default, it opens port 80 to all IPv4 and IPv6 addresses. Set `openIngress` to `false` to manage the security group yourself.
+
+`webroot` and `standalone` don't support wildcard domains. You can write your own authenticator by implementing `ICertbotAuthenticator`.
+
+Each entry of `deployCommands` is written to its own deploy hook file in `/etc/letsencrypt/renewal-hooks/deploy`, and they run in order. Each file runs with `set -eu`, so a failing command doesn't stop the others. Put steps that depend on each other in one command, joined with `&&`. The commands are shared by every certificate. They run after a certificate is issued, after a certificate is restored from a backup, and after each renewal. On first boot, they run once for each certificate, so a service can reload several times in a row. Certbot sets `RENEWED_LINEAGE` to the certificate's directory and `RENEWED_DOMAINS` to its domains, separated by spaces. Use them to act on only some certificates, for example with `case "$RENEWED_LINEAGE" in */example.com) …;; esac`.
+
+With `backup`, the `/etc/letsencrypt` directory is restored from S3 on first boot and uploaded after each new or renewed certificate, so a replacement instance reuses the account and certificates instead of requesting new ones. Let's Encrypt has rate limits on duplicate certificates, so use a backup for instances that get replaced often. By default, the object key is `letsencrypt/backup.tar.gz`. The instance can only read and write that one object. The archive contains the private keys, so keep the bucket private and encrypted.
+
+A certificate you remove from `certificates` stays in the backup and keeps renewing. To get rid of it, run `certbot delete --cert-name <name>` on the instance, then run `/etc/letsencrypt/renewal-hooks/deploy/90-shady-island-backup` to upload a new backup.
+
+This add-on has two scripts. The setup script (priority `4` by default) restores the backup, writes the deploy hooks, and registers the ACME account. The issue script (priority `50` by default) requests each certificate, or runs the deploy commands for a restored one. The issue script runs late because `webroot` validation needs a running web server. Scripts with priorities between the two run before the certificates exist, so a web server that needs them must start after the issue script or cope with them being missing. When every certificate uses `route53`, you can lower `issuePriority`.
+
+If any step fails, the rest of that script's steps are skipped and an error is logged, but the rest of the User Data still runs. Each certificate's steps are separate, so a certificate that fails to issue doesn't stop the next one. If the setup script fails, the issue script logs an error and doesn't request any certificates.
+
+Certbot must be installed and its renewal timer enabled before the setup script runs; this add-on does neither. Install both in your custom AMI, or in a script with a lower priority than `setupPriority`. With `backup`, the instance needs the AWS CLI installed, too.
+
+This add-on was designed for single instances, such as an auto-scaling group with a maximum capacity of one. If you must use it on more than one instance, give each a different backup bucket.
 
 #### `ElasticBlockStoreAddOn`
 
@@ -322,6 +383,7 @@ The `ShellCommands` class has static methods that produce POSIX shell commands f
 | `mountElasticFileSystem`    | Mounts an EFS file system at a directory                                       |
 | `mountVolume`               | Mounts a formatted device by UUID and adds it to `/etc/fstab`                  |
 | `outputFile`                | Writes the contents of a string to a file using a heredoc                      |
+| `quote`                     | Quotes text so the shell passes it as exactly one argument                     |
 | `subshell`                  | Wraps commands in a subshell, indenting each one                               |
 | `syncFromBucket`            | Downloads objects from an S3 bucket to directories using `aws s3 sync`         |
 

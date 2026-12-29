@@ -187,7 +187,7 @@ describe("addons", () => {
                   { Ref: "FileSystem8A8E25C0" },
                   ".efs.",
                   { Ref: "AWS::Region" },
-                  '.amazonaws.com:/ "/mnt/stuff"\nchmod 2775 "/mnt/stuff"\nchown www-data:www-data "/mnt/stuff"',
+                  '.amazonaws.com:/ "/mnt/stuff"\nchmod 2775 "/mnt/stuff"\nchown \'www-data:www-data\' "/mnt/stuff"',
                 ],
               ],
             },
@@ -539,7 +539,7 @@ describe("addons", () => {
         });
         const commands = file.render("/run/secrets/db.json");
         expect(commands.slice(3)).toStrictEqual([
-          'chown www-data:www-data "$tmp"',
+          "chown 'www-data:www-data' \"$tmp\"",
           'chmod 440 "$tmp"',
           'if cmp -s -- "$tmp" "/run/secrets/db.json"; then rm -f -- "$tmp"; else mv -f -- "$tmp" "/run/secrets/db.json"; fi',
         ]);
@@ -1048,7 +1048,7 @@ describe("addons", () => {
           '  mountpoint -q "/srv/data" || exit 1',
           '  if [ "$formatted" -eq 1 ]; then',
           '    chmod 2775 "/srv/data" || exit 1',
-          '    chown www-data:www-data "/srv/data" || exit 1',
+          "    chown 'www-data:www-data' \"/srv/data\" || exit 1",
           "  fi",
           expect.stringMatching(/^\) \|\| echo/),
         ]);

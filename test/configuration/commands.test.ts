@@ -252,19 +252,34 @@ describe("ShellCommands", () => {
     });
   });
 
+  describe("#quote", () => {
+    test.each([
+      ["plain", "'plain'"],
+      ["", "''"],
+      ["a b", "'a b'"],
+      ["it's", "'it'\\''s'"],
+      ['$HOME "x" `y` \\z', `'$HOME "x" \`y\` \\z'`],
+    ])("quotes %j", (text, expected) => {
+      expect(ShellCommands.quote(text)).toBe(expected);
+    });
+  });
+
   describe("#installAptPackages", () => {
     test("behaves as expected with defaults", () => {
       const actual = ShellCommands.installAptPackages(["mysql-client", "nano"]);
       expect(actual).toStrictEqual([
         "apt -yq update",
-        `DEBIAN_FRONTEND=noninteractive apt -yq -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" install mysql-client nano`,
-        "apt -yq autoremove",
+        `DEBIAN_FRONTEND=noninteractive apt -yq -o DPkg::Lock::Timeout=300 -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" install 'mysql-client' 'nano'`,
+        "apt -yq -o DPkg::Lock::Timeout=300 autoremove",
       ]);
     });
 
     test("behaves as expected with no packages", () => {
       const actual = ShellCommands.installAptPackages([]);
-      expect(actual).toStrictEqual(["apt -yq update", "apt -yq autoremove"]);
+      expect(actual).toStrictEqual([
+        "apt -yq update",
+        "apt -yq -o DPkg::Lock::Timeout=300 autoremove",
+      ]);
     });
 
     test("behaves as expected with no autoremove", () => {
@@ -273,7 +288,7 @@ describe("ShellCommands", () => {
       });
       expect(actual).toStrictEqual([
         "apt -yq update",
-        `DEBIAN_FRONTEND=noninteractive apt -yq -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" install mysql-client`,
+        `DEBIAN_FRONTEND=noninteractive apt -yq -o DPkg::Lock::Timeout=300 -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" install 'mysql-client'`,
       ]);
     });
 
@@ -282,10 +297,10 @@ describe("ShellCommands", () => {
         repositories: ["ppa:whatever"],
       });
       expect(actual).toStrictEqual([
-        `add-apt-repository -y "ppa:whatever"`,
+        `add-apt-repository -n -y 'ppa:whatever'`,
         "apt -yq update",
-        `DEBIAN_FRONTEND=noninteractive apt -yq -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" install mysql-client`,
-        "apt -yq autoremove",
+        `DEBIAN_FRONTEND=noninteractive apt -yq -o DPkg::Lock::Timeout=300 -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" install 'mysql-client'`,
+        "apt -yq -o DPkg::Lock::Timeout=300 autoremove",
       ]);
     });
   });
@@ -296,21 +311,21 @@ describe("ShellCommands", () => {
       const owner = "www-data";
       const group = "admins";
       const actual = ShellCommands.changeOwnership(filename, owner, group);
-      expect(actual).toStrictEqual([`chown ${owner}:${group} "${filename}"`]);
+      expect(actual).toStrictEqual([`chown '${owner}:${group}' "${filename}"`]);
     });
 
     test("behaves as expected with owner", () => {
       const filename = "/mnt/whatever";
       const owner = "www-data";
       const actual = ShellCommands.changeOwnership(filename, owner);
-      expect(actual).toStrictEqual([`chown ${owner} "${filename}"`]);
+      expect(actual).toStrictEqual([`chown '${owner}' "${filename}"`]);
     });
 
     test("behaves as expected with group", () => {
       const filename = "/mnt/whatever";
       const group = "www-data";
       const actual = ShellCommands.changeOwnership(filename, undefined, group);
-      expect(actual).toStrictEqual([`chgrp ${group} "${filename}"`]);
+      expect(actual).toStrictEqual([`chgrp '${group}' "${filename}"`]);
     });
 
     test("behaves as expected with neither", () => {

@@ -78,6 +78,21 @@ export class ShellCommands {
   }
 
   /**
+   * Quotes text so a POSIX shell passes it as exactly one argument.
+   *
+   * The text is wrapped in single quotes, inside which the shell interprets
+   * nothing: no expansions, escapes, or word splitting. Each `'` in the text
+   * is written as `'\''`, which ends the quoted string, adds an escaped quote,
+   * and starts a new quoted string.
+   *
+   * @param text - The text to quote, such as a file path or an argument
+   * @returns The quoted text, such as `'it'\''s'` for `it's`
+   */
+  public static quote(text: string): string {
+    return `'${text.replace(/'/g, "'\\''")}'`;
+  }
+
+  /**
    * Wraps commands in a POSIX subshell.
    *
    * The result is an opening `(`, each command indented by two spaces, and a
@@ -100,7 +115,7 @@ export class ShellCommands {
       return [];
     }
     const end = suffix ? `) ${suffix}` : ")";
-    return ["(", ...commands.map((command) => `  ${command}`), end];
+    return ["(", ...commands.map((c) => `  ${c}`), end];
   }
 
   /**
@@ -240,6 +255,9 @@ export class ShellCommands {
    * provided, this method returns a single `chgrp` command. If neither are
    * provided, this method returns an empty array.
    *
+   * The owner and group are quoted, so each is passed literally. The filename
+   * is double-quoted, so it can be a shell expression such as `$tmp`.
+   *
    * @param filename - The local filesystem path to the file or directory.
    * @param uid - Optional. The owner username or uid.
    * @param gid - Optional. The group name or gid.
@@ -253,11 +271,11 @@ export class ShellCommands {
     const commands: string[] = [];
 
     if (uid && gid) {
-      commands.push(`chown ${uid}:${gid} "${filename}"`);
+      commands.push(`chown ${this.quote(`${uid}:${gid}`)} "${filename}"`);
     } else if (uid) {
-      commands.push(`chown ${uid} "${filename}"`);
+      commands.push(`chown ${this.quote(uid)} "${filename}"`);
     } else if (gid) {
-      commands.push(`chgrp ${gid} "${filename}"`);
+      commands.push(`chgrp ${this.quote(gid)} "${filename}"`);
     }
 
     return commands;
@@ -300,6 +318,19 @@ export class ShellCommands {
   /**
    * Gets commands to setup APT and install packages.
    *
+   * Repositories are added with `add-apt-repository -n`, which skips the
+   * update it would otherwise run for each one; the single `update` that
+   * follows refreshes the package lists. `-n` needs Ubuntu 18.04 or later.
+   *
+   * On first boot, `apt-daily.service` (which refreshes the package lists) and
+   * `apt-daily-upgrade.service` (which runs `unattended-upgrade`) can hold
+   * apt's locks while User Data runs. The `install` and `autoremove`
+   * commands wait up to five minutes for the dpkg lock instead of failing at
+   * once; the wait needs apt 1.9.11 or later (Ubuntu 20.04 and newer), and
+   * older versions ignore the option. The `update` command takes a different
+   * lock, on `/var/lib/apt/lists`, and apt can't wait for it, so `update` still
+   * fails at once if another process is refreshing the package lists.
+   *
    * @param packages - The packages to install
    * @param options - Configuration options
    * @returns The shell commands.
@@ -312,20 +343,25 @@ export class ShellCommands {
     const packagesToInstall = new Set(packages);
     const repositoriesToAdd = new Set(repositories);
 
+    const lockTimeout = "-o DPkg::Lock::Timeout=300";
     const commands = [];
 
     if (repositoriesToAdd.size > 0) {
-      commands.push(...repositories.map((r) => `add-apt-repository -y "${r}"`));
+      commands.push(
+        ...repositories.map((r) => `add-apt-repository -n -y ${this.quote(r)}`)
+      );
     }
     commands.push("apt -yq update");
     if (packagesToInstall.size > 0) {
-      const packageNames = Array.from(packagesToInstall).join(" ");
+      const packageNames = Array.from(packagesToInstall)
+        .map((p) => this.quote(p))
+        .join(" ");
       commands.push(
-        `DEBIAN_FRONTEND=noninteractive apt -yq -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" install ${packageNames}`
+        `DEBIAN_FRONTEND=noninteractive apt -yq ${lockTimeout} -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" install ${packageNames}`
       );
     }
     if (autoRemove) {
-      commands.push("apt -yq autoremove");
+      commands.push(`apt -yq ${lockTimeout} autoremove`);
     }
 
     return commands;

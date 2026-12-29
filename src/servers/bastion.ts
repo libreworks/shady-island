@@ -279,7 +279,11 @@ export class UbuntuLinuxBastion
       ...aptCommands
     );
     if (installAwsCli || customDomain || Object.entries(secrets).length > 0) {
-      userData.addCommands("snap install aws-cli --classic");
+      // On first boot, snapd may still be seeding the image's snaps.
+      userData.addCommands(
+        "snap wait system seed.loaded",
+        "snap install aws-cli --classic"
+      );
     }
 
     const keyPair =

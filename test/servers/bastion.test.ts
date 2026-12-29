@@ -34,6 +34,20 @@ describe("UbuntuLinuxBastion", () => {
     vpc = undefined;
   });
 
+  test("waits for snapd seeding before installing the AWS CLI", () => {
+    new UbuntuLinuxBastion(stack, "Bastion", { vpc });
+    const template = Template.fromStack(stack);
+    template.hasResourceProperties("AWS::EC2::LaunchTemplate", {
+      LaunchTemplateData: {
+        UserData: {
+          "Fn::Base64": Match.stringLikeRegexp(
+            "snap wait system seed.loaded\nsnap install aws-cli --classic"
+          ),
+        },
+      },
+    });
+  });
+
   describe("#allowSshAccessFrom", () => {
     test("synthesizes as expected", () => {
       const obj = new UbuntuLinuxBastion(stack, "Bastion", {
@@ -132,7 +146,9 @@ describe("UbuntuLinuxBastion", () => {
             },
           ],
           UserData: {
-            "Fn::Base64": Match.stringLikeRegexp("install iptables-persistent"),
+            "Fn::Base64": Match.stringLikeRegexp(
+              "Lock::Timeout=300 .*install 'iptables-persistent'"
+            ),
           },
         },
       });
@@ -163,7 +179,7 @@ describe("UbuntuLinuxBastion", () => {
                 "",
                 Match.arrayWith([
                   Match.stringLikeRegexp(
-                    "install iptables-persistent nfs-common[\\s\\S]+/mnt/whatever"
+                    "install 'iptables-persistent' 'nfs-common'[\\s\\S]+/mnt/whatever"
                   ),
                 ]),
               ],
@@ -194,7 +210,7 @@ describe("UbuntuLinuxBastion", () => {
                 "",
                 Match.arrayWith([
                   Match.stringLikeRegexp(
-                    "install iptables-persistent nfs-common[\\s\\S]+/mnt/whatever"
+                    "install 'iptables-persistent' 'nfs-common'[\\s\\S]+/mnt/whatever"
                   ),
                 ]),
               ],
@@ -217,7 +233,7 @@ describe("UbuntuLinuxBastion", () => {
         LaunchTemplateData: {
           UserData: {
             "Fn::Base64": Match.stringLikeRegexp(
-              "install iptables-persistent redis-tools"
+              "install 'iptables-persistent' 'redis-tools'"
             ),
           },
         },

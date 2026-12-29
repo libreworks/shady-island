@@ -137,3 +137,5 @@ stage.inProduction; // true
 ```
 
 If you don't provide a `stageName`, the stage uses the tier's label. If you don't want the tag added, set `addTag` to `false`.
+
+If your application uses the `Workload` construct, see [Migrating from Workload to DeploymentTierStage](workload-migration.md).
