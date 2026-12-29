@@ -53,6 +53,16 @@ interface Certificate {
 }
 
 /**
+ * Lowercases a domain, unless it's a token, which lowercasing would corrupt.
+ *
+ * @param domain - The domain
+ * @returns The lowercase domain, or the token unchanged
+ */
+function lowercase(domain: string): string {
+  return Token.isUnresolved(domain) ? domain : domain.toLowerCase();
+}
+
+/**
  * Removes a leading `*.` from a domain.
  *
  * @param domain - The domain
@@ -270,7 +280,7 @@ class Route53Authenticator extends CertbotAuthenticator {
     if (!Token.isUnresolved(zoneName)) {
       const zone = zoneName.toLowerCase().replace(/\.$/, "");
       for (const domain of domains) {
-        const base = stripWildcard(domain).toLowerCase();
+        const base = lowercase(stripWildcard(domain));
         if (
           !Token.isUnresolved(domain) &&
           base !== zone &&
@@ -284,7 +294,7 @@ class Route53Authenticator extends CertbotAuthenticator {
     }
 
     const recordNames = new Set(
-      domains.map((d) => `_acme-challenge.${stripWildcard(d).toLowerCase()}`)
+      domains.map((d) => `_acme-challenge.${lowercase(stripWildcard(d))}`)
     );
 
     starter.grantPrincipal.addToPrincipalPolicy(
@@ -432,7 +442,11 @@ export interface CertbotAddOnProps {
  * `*.`, so its files are under `/etc/letsencrypt/live/<name>/`. With
  * `backup`, Certbot's state is restored from S3 on boot and uploaded after
  * each new or renewed certificate, so a replacement instance reuses the
- * account and certificates instead of requesting new ones.
+ * account and certificates instead of requesting new ones. A restored
+ * certificate is replaced if its domains changed or it's due for renewal; if
+ * that fails, the restored one stays in use. Changing a certificate's
+ * authenticator doesn't update a restored certificate's renewal settings; run
+ * `certbot reconfigure` on the instance to do that.
  *
  * A `Starter` supports only one `CertbotAddOn`. A second one would delete the
  * first one's deploy hooks and restore over its state; list every certificate
@@ -481,17 +495,14 @@ export class CertbotAddOn implements IStarterAddOn {
       throw new UnscopedValidationError("At least one certificate is required");
     }
 
-    // Certbot lowercases domains; tokens are left alone, since lowercasing
-    // would corrupt them.
+    // Certbot lowercases domains.
     this.certificates = props.certificates.map(({ domains, authenticator }) => {
       if (domains.length === 0) {
         throw new UnscopedValidationError(
           "Each certificate needs at least one domain"
         );
       }
-      const lowercased = domains.map((d) =>
-        Token.isUnresolved(d) ? d : d.toLowerCase()
-      );
+      const lowercased = domains.map(lowercase);
       return {
         name: stripWildcard(lowercased[0]),
         domains: lowercased,
@@ -755,6 +766,11 @@ export class CertbotAddOn implements IStarterAddOn {
    * Renders one certificate's part of the issue script: first issuance, or
    * the deploy commands for a restored certificate.
    *
+   * Certbot decides whether to keep, renew, or replace a restored certificate.
+   * The script detects a new certificate by the target of its `cert.pem` link,
+   * which Certbot changes each time. If Certbot fails, the script deploys the
+   * restored certificate as is.
+   *
    * @param certificate - The certificate
    * @param config - The certificate's authenticator configuration
    * @returns The shell commands, in a subshell
@@ -768,10 +784,15 @@ export class CertbotAddOn implements IStarterAddOn {
 
     const certonly = [
       "certbot certonly --non-interactive",
+      "--keep-until-expiring --renew-with-new-domains",
       `--cert-name ${ShellCommands.quote(name)}`,
       ...domains.map((d) => `-d ${ShellCommands.quote(d)}`),
       ...config.arguments.map((a) => ShellCommands.quote(a)),
     ].join(" ");
+
+    const certificateFile = ShellCommands.quote(
+      `/etc/letsencrypt/live/${name}/cert.pem`
+    );
 
     const steps = [
       `if [ ! -e ${MARKER} ]; then`,
@@ -782,13 +803,12 @@ export class CertbotAddOn implements IStarterAddOn {
         `/etc/letsencrypt/live/${name}`
       )}`,
       `export RENEWED_DOMAINS=${ShellCommands.quote(domains.join(" "))}`,
-      `if [ -e ${ShellCommands.quote(
-        `/etc/letsencrypt/renewal/${name}.conf`
-      )} ]; then`,
-      "  issued=0",
-      "else",
-      `  ${certonly} || exit 1`,
-      "  issued=1",
+      `previous=$(readlink ${certificateFile})`,
+      `if ! ${certonly}; then`,
+      `  [ -e ${certificateFile} ] || exit 1`,
+      `  echo "Unable to update the certificate for ${name}; using the existing one" >&2`,
+      // The existing certificate's domains can differ from the configured ones.
+      `  RENEWED_DOMAINS=$(openssl x509 -in ${certificateFile} -noout -text | grep -o 'DNS:[^, ]*' | cut -d : -f 2 | paste -s -d ' ' -)`,
       "fi",
     ];
 
@@ -803,7 +823,7 @@ export class CertbotAddOn implements IStarterAddOn {
 
     if (backup) {
       steps.push(
-        'if [ "$issued" -eq 1 ]; then',
+        `if [ "$(readlink ${certificateFile})" != "$previous" ]; then`,
         `  ${BACKUP_HOOK} || exit 1`,
         "fi"
       );

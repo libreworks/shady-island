@@ -350,7 +350,7 @@ describe("CertbotAddOn", () => {
         "  fi",
       ]);
       expect(lines).toContain(
-        "    certbot certonly --non-interactive --cert-name 'example.com' -d '*.example.com' -d 'example.com' '--dns-route53' || exit 1"
+        "  if ! certbot certonly --non-interactive --keep-until-expiring --renew-with-new-domains --cert-name 'example.com' -d '*.example.com' -d 'example.com' '--dns-route53'; then"
       );
       expect(lines).toContain(
         "  export RENEWED_LINEAGE='/etc/letsencrypt/live/example.com'"
@@ -368,7 +368,7 @@ describe("CertbotAddOn", () => {
         authenticator: CertbotAuthenticator.webroot("/var/www/html"),
       });
       expect(lines).toContain(
-        "    certbot certonly --non-interactive --cert-name 'example.com' -d 'example.com' '--webroot' '-w' '/var/www/html' || exit 1"
+        "  if ! certbot certonly --non-interactive --keep-until-expiring --renew-with-new-domains --cert-name 'example.com' -d 'example.com' '--webroot' '-w' '/var/www/html'; then"
       );
     });
 
@@ -391,7 +391,7 @@ describe("CertbotAddOn", () => {
       ]);
       expect(lines).toContain("  echo custom setup");
       expect(lines.join("\n")).toContain(
-        "'--dns-example' '--dns-example-credentials' '/run/a b' || exit 1"
+        "'--dns-example' '--dns-example-credentials' '/run/a b'; then"
       );
     });
 
@@ -411,6 +411,21 @@ describe("CertbotAddOn", () => {
       );
     });
 
+    test("keeps using a restored certificate if updating it fails", () => {
+      const lines = render(["example.com"], {
+        authenticator: CertbotAuthenticator.standalone(),
+      });
+      const file = "'/etc/letsencrypt/live/example.com/cert.pem'";
+      const start = lines.indexOf(`  previous=$(readlink ${file})`);
+      expect(start).toBeGreaterThan(0);
+      expect(lines.slice(start + 2, start + 6)).toStrictEqual([
+        `    [ -e ${file} ] || exit 1`,
+        '    echo "Unable to update the certificate for example.com; using the existing one" >&2',
+        `    RENEWED_DOMAINS=$(openssl x509 -in ${file} -noout -text | grep -o 'DNS:[^, ]*' | cut -d : -f 2 | paste -s -d ' ' -)`,
+        "  fi",
+      ]);
+    });
+
     test("doesn't run deploy hooks without commands", () => {
       const lines = render(["example.com"], {
         authenticator: CertbotAuthenticator.standalone(),
@@ -424,7 +439,10 @@ describe("CertbotAddOn", () => {
         authenticator: CertbotAuthenticator.standalone(),
         backup: { bucket },
       });
-      const check = lines.indexOf('  if [ "$issued" -eq 1 ]; then');
+      const check = lines.indexOf(
+        `  if [ "$(readlink '/etc/letsencrypt/live/example.com/cert.pem')" != "$previous" ]; then`
+      );
+      expect(check).toBeGreaterThan(0);
       expect(lines[check + 1]).toBe(
         `    ${HOOKS}/90-shady-island-backup || exit 1`
       );
@@ -468,13 +486,13 @@ describe("CertbotAddOn", () => {
         (l) => l === "  if [ ! -e /run/shady-island-certbot.ready ]; then"
       );
       const first = lines.indexOf(
-        "    certbot certonly --non-interactive --cert-name 'example.com' -d 'example.com' -d '*.example.com' '--dns-route53' || exit 1"
+        "  if ! certbot certonly --non-interactive --keep-until-expiring --renew-with-new-domains --cert-name 'example.com' -d 'example.com' -d '*.example.com' '--dns-route53'; then"
       );
       const firstEnd = lines.indexOf(
         ') || echo "Unable to issue or deploy the certificate for example.com" >&2'
       );
       const second = lines.indexOf(
-        "    certbot certonly --non-interactive --cert-name 'old-brand.org' -d 'old-brand.org' '--webroot' '-w' '/var/www/acme' || exit 1"
+        "  if ! certbot certonly --non-interactive --keep-until-expiring --renew-with-new-domains --cert-name 'old-brand.org' -d 'old-brand.org' '--webroot' '-w' '/var/www/acme'; then"
       );
       expect(markers).toHaveLength(2);
       expect(first).toBeGreaterThan(0);
@@ -643,6 +661,23 @@ describe("CertbotAddOn", () => {
           authenticator: CertbotAuthenticator.route53(created),
         })
       ).not.toThrow();
+    });
+
+    test("route53 leaves token domains intact in the grant", () => {
+      const domain = Token.asString({ Ref: "Domain" });
+      render([domain, `*.${domain}`], {
+        authenticator: CertbotAuthenticator.route53(zone),
+      });
+      const grant = statements().find(
+        (s) => s.Action === "route53:ChangeResourceRecordSets"
+      );
+      expect(
+        grant.Condition["ForAllValues:StringEquals"][
+          "route53:ChangeResourceRecordSetsNormalizedRecordNames"
+        ]
+      ).toStrictEqual([
+        { "Fn::Join": ["", ["_acme-challenge.", { Ref: "Domain" }]] },
+      ]);
     });
 
     test("route53 grants TXT changes only for the challenge records", () => {

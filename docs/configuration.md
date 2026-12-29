@@ -124,7 +124,16 @@ The `CertbotAuthenticator` class has three ways to prove you control the domains
 
 Each entry of `deployCommands` is written to its own deploy hook file in `/etc/letsencrypt/renewal-hooks/deploy`, and they run in order. Each file runs with `set -eu`, so a failing command doesn't stop the others. Put steps that depend on each other in one command, joined with `&&`. The commands are shared by every certificate. They run after a certificate is issued, after a certificate is restored from a backup, and after each renewal. On first boot, they run once for each certificate, so a service can reload several times in a row. Certbot sets `RENEWED_LINEAGE` to the certificate's directory and `RENEWED_DOMAINS` to its domains, separated by spaces. Use them to act on only some certificates, for example with `case "$RENEWED_LINEAGE" in */example.com) …;; esac`.
 
-With `backup`, the `/etc/letsencrypt` directory is restored from S3 on first boot and uploaded after each new or renewed certificate, so a replacement instance reuses the account and certificates instead of requesting new ones. Let's Encrypt has rate limits on duplicate certificates, so use a backup for instances that get replaced often. By default, the object key is `letsencrypt/backup.tar.gz`. The instance can only read and write that one object. The archive contains the private keys, so keep the bucket private and encrypted.
+With `backup`, the `/etc/letsencrypt` directory is restored from S3 on first boot and uploaded after each new or renewed certificate, so a replacement instance reuses the account and certificates instead of requesting new ones. If you change a certificate's domains, or it's due for renewal, the next instance replaces it. If that fails, an error is logged and the restored certificate stays in use. Let's Encrypt has rate limits on duplicate certificates, so use a backup for instances that get replaced often. By default, the object key is `letsencrypt/backup.tar.gz`. The instance can only read and write that one object. The archive contains the private keys, so keep the bucket private and encrypted.
+
+You can also start from a backup of an existing `/etc/letsencrypt` directory. Create it with `tar -czf backup.tar.gz -C /etc letsencrypt` and upload it to the backup's object key before you launch the instance. Certificates are matched by name, which is the first domain without any leading `*.`. An existing certificate with another name, such as `example.com-0001`, isn't reused, and a new one is requested.
+
+Changing a certificate's `authenticator` doesn't affect a restored certificate that Certbot keeps: renewals continue to use the old method, and fail if it no longer works. To switch, deploy the change, then run these commands on the new instance with the new method's arguments. The first one tests the new method and saves it without issuing a certificate, and the second one uploads a new backup. `certbot reconfigure` requires Certbot 2.3 or later.
+
+```shell
+certbot reconfigure --cert-name example.com --webroot -w /var/www/html
+/etc/letsencrypt/renewal-hooks/deploy/90-shady-island-backup
+```
 
 A certificate you remove from `certificates` stays in the backup and keeps renewing. To get rid of it, run `certbot delete --cert-name <name>` on the instance, then run `/etc/letsencrypt/renewal-hooks/deploy/90-shady-island-backup` to upload a new backup.
 
@@ -143,14 +152,26 @@ The `ElasticBlockStoreAddOn` attaches an EBS volume to the instance on first boo
 ```typescript
 import { RemovalPolicy, Size } from "aws-cdk-lib";
 import { UpdatePolicy } from "aws-cdk-lib/aws-autoscaling";
-import { InstanceType, MachineImage, Volume } from "aws-cdk-lib/aws-ec2";
+import {
+  AmazonLinuxCpuType,
+  InstanceType,
+  IVpc,
+  MachineImage,
+  UserData,
+  Volume,
+} from "aws-cdk-lib/aws-ec2";
+import { Role, ServicePrincipal } from "aws-cdk-lib/aws-iam";
 import {
   ElasticBlockStoreAddOn,
   FileSystemType,
   Starter,
 } from "shady-island/lib/configuration";
-import { SingletonLaunchTemplate } from "shady-island/lib/networking";
+import {
+  NetworkInterface,
+  SingletonLaunchTemplate,
+} from "shady-island/lib/networking";
 
+declare const vpc: IVpc;
 declare const networkInterface: NetworkInterface;
 
 const volume = new Volume(stack, "Volume", {
@@ -162,7 +183,13 @@ const volume = new Volume(stack, "Volume", {
 const launchTemplate = new SingletonLaunchTemplate(stack, "LaunchTemplate", {
   networkInterface,
   instanceType: new InstanceType("t4g.small"),
-  machineImage: MachineImage.latestAmazonLinux2023(),
+  machineImage: MachineImage.latestAmazonLinux2023({
+    cpuType: AmazonLinuxCpuType.ARM_64,
+  }),
+  role: new Role(stack, "Role", {
+    assumedBy: new ServicePrincipal("ec2.amazonaws.com"),
+  }),
+  userData: UserData.forLinux(),
 });
 launchTemplate.createAutoScalingGroup("Group", {
   vpc,
@@ -176,8 +203,8 @@ Starter.forLaunchTemplate(launchTemplate).withAddOns(
   new ElasticBlockStoreAddOn(volume, "/srv/data", {
     filesystem: { type: FileSystemType.XFS, mkfsOptions: ["-L", "data"] },
     mountOptions: ["defaults", "nofail", "noatime"],
-    chown: "www-data",
-    chgrp: "www-data",
+    chown: "ec2-user",
+    chgrp: "ec2-user",
     chmod: 2775,
   })
 );
@@ -277,7 +304,7 @@ starter.withAddOns(
 
 By default, the files go in `/run/secrets`, and each one is owned by root with mode `0400`. Write `chmod` as the digits of the mode, such as `440`, not as an octal literal like `0o440`. Secrets Manager secrets must be stored as a `SecretString`. Parameters can be a `String` or a `SecureString`; a `SecureString` is decrypted. Parameters shared from another account work, too. If it uses a customer managed KMS key, import it with `StringParameter.fromSecureStringParameterAttributes` and its `encryptionKey`, so the instance can decrypt it.
 
-The `/run` directory is a tmpfs, so secrets never touch persistent storage, but they disappear on every reboot. User Data only runs on first boot, so this add-on installs a systemd unit (named by `unitName`, `secrets` by default) that downloads the secrets on every boot. User Data starts the unit right away, so scripts with a higher priority than this add-on's (`3` by default) can read the files. Each file is replaced atomically, so readers never see a partial file.
+The `/run` directory is a tmpfs, so secrets never touch persistent storage, but they disappear on every reboot. User Data only runs on first boot, so this add-on installs a systemd unit (named by `unitName`, `secrets` by default, which must differ from the names of your own units) that downloads the secrets on every boot. User Data starts the unit right away, so scripts with a higher priority than this add-on's (`3` by default) can read the files. Each file is replaced atomically, so readers never see a partial file.
 
 The units in `requiredBy` start after the secrets are downloaded, and they won't start if the download fails. You can also declare `Requires=` and `After=` on the secrets unit in your own unit files. On first boot, your services need to start _after_ this add-on's script, so install and start them in scripts with a higher priority, or disable them in your custom AMI. On Debian and Ubuntu, `apt install` starts services right away, so don't install them in a script with a lower priority. As a safeguard, this add-on restarts any unit in `requiredBy` that's already running.
 

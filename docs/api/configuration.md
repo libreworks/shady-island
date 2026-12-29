@@ -862,7 +862,10 @@ public readonly unitName: string;
 The name of the systemd unit that fetches the secrets, without `.service`.
 
 The name must be unique on the instance, so that several of these add-ons
-can be registered with one `Starter`.
+can be registered with one `Starter`. It must also differ from your own
+units' names, because this add-on writes
+`/etc/systemd/system/<unitName>.service`, and `<unitName>-refresh.service`
+and `<unitName>-refresh.timer` when `lifetime` is set.
 
 The filenames of the fetch scripts written to
 `/usr/local/libexec/shady-island` include the unit name.
@@ -1085,7 +1088,11 @@ Each certificate is named after its first domain, without any leading
 `*.`, so its files are under `/etc/letsencrypt/live/<name>/`. With
 `backup`, Certbot's state is restored from S3 on boot and uploaded after
 each new or renewed certificate, so a replacement instance reuses the
-account and certificates instead of requesting new ones.
+account and certificates instead of requesting new ones. A restored
+certificate is replaced if its domains changed or it's due for renewal; if
+that fails, the restored one stays in use. Changing a certificate's
+authenticator doesn't update a restored certificate's renewal settings; run
+`certbot reconfigure` on the instance to do that.
 
 A `Starter` supports only one `CertbotAddOn`. A second one would delete the
 first one's deploy hooks and restore over its state; list every certificate

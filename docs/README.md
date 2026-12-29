@@ -20,10 +20,6 @@ For your reading pleasure.
 - [Servers](servers.md) – Constructs dealing with ready-to-use servers
 - [VPC](vpc.md) – Constructs dealing with VPC-related concepts
 
-### Migration Guides
-
-- [Migrating from Workload to DeploymentTierStage](workload-migration.md)
-
 ### API
 
 - [TypeScript API Reference](api/)

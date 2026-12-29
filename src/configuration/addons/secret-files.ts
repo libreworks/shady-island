@@ -26,7 +26,10 @@ export interface SecretFilesAddOnProps extends SinglePriorityProps {
    * The name of the systemd unit that fetches the secrets, without `.service`.
    *
    * The name must be unique on the instance, so that several of these add-ons
-   * can be registered with one `Starter`.
+   * can be registered with one `Starter`. It must also differ from your own
+   * units' names, because this add-on writes
+   * `/etc/systemd/system/<unitName>.service`, and `<unitName>-refresh.service`
+   * and `<unitName>-refresh.timer` when `lifetime` is set.
    *
    * The filenames of the fetch scripts written to
    * `/usr/local/libexec/shady-island` include the unit name.
@@ -212,6 +215,8 @@ export class SecretFilesAddOn implements IStarterAddOn {
    *   minute, or not a whole number of seconds
    * @throws UnscopedValidationError if `unitName` or any `requiredBy` entry
    *   is not a valid systemd unit name
+   * @throws UnscopedValidationError if `requiredBy` includes a unit that this
+   *   add-on writes, such as `<unitName>.service`
    */
   public constructor(
     private readonly files: Record<string, SecretFile>,
@@ -276,6 +281,11 @@ export class SecretFilesAddOn implements IStarterAddOn {
       if (!/^[A-Za-z0-9:_.@-]+\.[a-z]+$/.test(unit)) {
         throw new UnscopedValidationError(`Invalid systemd unit name: ${unit}`);
       }
+      if (this.unitFileNames.includes(unit)) {
+        throw new UnscopedValidationError(
+          `Unit in requiredBy would be overwritten by this add-on: ${unit}`
+        );
+      }
     }
   }
 
@@ -326,6 +336,20 @@ export class SecretFilesAddOn implements IStarterAddOn {
   }
 
   /**
+   * The file names of the systemd units this add-on writes.
+   */
+  private get unitFileNames(): string[] {
+    const names = [`${this.unitName}.service`];
+    if (this.lifetime) {
+      names.push(
+        `${this.unitName}-refresh.service`,
+        `${this.unitName}-refresh.timer`
+      );
+    }
+    return names;
+  }
+
+  /**
    * The absolute path of the directory that contains the secret files.
    */
   private get directory(): string {
@@ -357,8 +381,8 @@ export class SecretFilesAddOn implements IStarterAddOn {
    * Renders the User Data commands that install and start the fetch unit.
    *
    * The commands write the fetch script and the unit files, reload systemd,
-   * enable and start the unit, restart any running `requiredBy` units, then
-   * enable and start the refresh timer if there is one.
+   * enable and restart the unit, then enable and start the refresh timer if
+   * there is one.
    *
    * @param fetchScript - The contents of the fetch script
    * @param unitFiles - The contents of each unit file, by unit file name
@@ -380,11 +404,13 @@ export class SecretFilesAddOn implements IStarterAddOn {
     }
     commands.push(
       "systemctl daemon-reload",
-      `systemctl enable --now ${this.unitName}.service`
+      `systemctl enable ${this.unitName}.service`,
+      // An AMI made from an instance with this add-on has already started the
+      // old unit, which stays active, so starting it again would do nothing.
+      // This also restarts any running `requiredBy` units, because `enable`
+      // made them require this unit.
+      `systemctl restart ${this.unitName}.service`
     );
-    if (this.requiredBy.length > 0) {
-      commands.push(`systemctl try-restart ${this.requiredBy.join(" ")}`);
-    }
     if (this.lifetime) {
       commands.push(`systemctl enable --now ${this.unitName}-refresh.timer`);
     }
@@ -396,13 +422,21 @@ export class SecretFilesAddOn implements IStarterAddOn {
    *
    * The script sets `umask 0077`, creates each directory, and writes each
    * secret to a temporary file before setting its ownership and mode and
-   * moving it into place.
+   * moving it into place. If a step fails, the script removes the temporary
+   * file as it exits.
    *
    * @param directories - Every directory to create, shallowest first
    * @returns The script contents
    */
   private renderFetchScript(directories: string[]): string {
-    const lines = ["#!/bin/bash", "set -eu", "umask 0077"];
+    const lines = [
+      "#!/bin/bash",
+      "set -eu",
+      "umask 0077",
+      // If a step fails, don't leave a partial or decrypted secret behind.
+      'tmp=""',
+      `trap 'rm -f -- "$tmp"' EXIT`,
+    ];
     for (const directory of directories) {
       lines.push(...ShellCommands.addDirectory(directory, { mode: "0755" }));
     }

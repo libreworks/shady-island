@@ -692,6 +692,16 @@ describe("addons", () => {
         [{ unitName: "secrets.service" }, undefined],
         [{ requiredBy: ["nginx"] }, /unit name/],
         [{ requiredBy: ["nginx.service; reboot"] }, /unit name/],
+        [{ requiredBy: ["secrets.service"] }, /overwritten/],
+        [{ unitName: "app", requiredBy: ["app.service"] }, /overwritten/],
+        [{ requiredBy: ["secrets-refresh.service"] }, undefined],
+        [
+          {
+            requiredBy: ["secrets-refresh.service"],
+            lifetime: Duration.hours(1),
+          },
+          /overwritten/,
+        ],
       ])("validates the properties %j", (props, message) => {
         const files = { "db.json": SecretFile.secretsManager(secret) };
         if (message) {
@@ -709,12 +719,14 @@ describe("addons", () => {
         });
         starter.withAddOns(addOn);
         const script = starter.orderedLines.join("\n");
-        expect(starter.orderedLines.slice(0, 6)).toStrictEqual([
+        expect(starter.orderedLines.slice(0, 8)).toStrictEqual([
           'mkdir -p -m "0755" "/usr/local/libexec/shady-island"',
           "cat << 'END_OF_FILE' > \"/usr/local/libexec/shady-island/secrets-fetch\"",
           "#!/bin/bash",
           "set -eu",
           "umask 0077",
+          'tmp=""',
+          `trap 'rm -f -- "$tmp"' EXIT`,
           'mkdir -p -m "0755" "/run"',
         ]);
         expect(script).toContain(
@@ -744,12 +756,11 @@ describe("addons", () => {
             "WantedBy=multi-user.target",
             "END_OF_FILE",
             "systemctl daemon-reload",
-            "systemctl enable --now secrets.service",
+            "systemctl enable secrets.service",
+            "systemctl restart secrets.service",
           ].join("\n")
         );
-        expect(script.endsWith("systemctl enable --now secrets.service")).toBe(
-          true
-        );
+        expect(script.endsWith("systemctl restart secrets.service")).toBe(true);
       });
 
       test("creates each subdirectory once, shallowest first", () => {
@@ -778,15 +789,18 @@ describe("addons", () => {
       test("orders the unit before and requires it by requiredBy", () => {
         const addOn = new SecretFilesAddOn(
           { "db.json": SecretFile.secretsManager(secret) },
-          { unitName: "app", requiredBy: ["app.service", "nginx.service"] }
+          {
+            unitName: "app-secrets",
+            requiredBy: ["app.service", "nginx.service"],
+          }
         );
         starter.withAddOns(addOn);
         const lines = starter.orderedLines;
         expect(lines).toContain("Before=app.service nginx.service");
         expect(lines).toContain("RequiredBy=app.service nginx.service");
         expect(lines.slice(-2)).toStrictEqual([
-          "systemctl enable --now app.service",
-          "systemctl try-restart app.service nginx.service",
+          "systemctl enable app-secrets.service",
+          "systemctl restart app-secrets.service",
         ]);
       });
 
@@ -853,8 +867,9 @@ describe("addons", () => {
             "END_OF_FILE",
           ].join("\n")
         );
-        expect(starter.orderedLines.slice(-2)).toStrictEqual([
-          "systemctl enable --now secrets.service",
+        expect(starter.orderedLines.slice(-3)).toStrictEqual([
+          "systemctl enable secrets.service",
+          "systemctl restart secrets.service",
           "systemctl enable --now secrets-refresh.timer",
         ]);
       });
