@@ -135,7 +135,7 @@ describe("Starter", () => {
         instanceType,
       });
       expect(() => Starter.forLaunchTemplate(template)).toThrow({
-        name: "Error",
+        name: "ValidationError",
         message: "You must supply a Launch Template with user data",
       });
     });

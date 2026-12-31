@@ -194,7 +194,7 @@ describe("IptablesRules", () => {
     test("throws exception for unsupported protocol", () => {
       const obj = InstanceFirewall.iptables();
       expect(() => obj.inboundFromAnyIpv4(Port.esp())).toThrowError({
-        name: "Error",
+        name: "ValidationError",
         message: `iptables does not support rules for the protocol: 50`,
       });
     });
