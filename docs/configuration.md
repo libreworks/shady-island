@@ -210,7 +210,9 @@ Starter.forLaunchTemplate(launchTemplate).withAddOns(
 );
 ```
 
-The volume is only formatted if it has no filesystem, and `chown`, `chgrp`, and `chmod` are only applied right after formatting, so changes you make later are kept. Use a `FileSystemType` constant (`XFS`, `EXT4`, or `BTRFS`), or `FileSystemType.of` for any other type the instance supports. Each entry of `mkfsOptions` is passed to `mkfs` as one argument, so put a flag and its value in separate entries. The volume is mounted by UUID with an `/etc/fstab` entry, so it stays mounted after a reboot. By default, the device name is `/dev/xvdf` and the mount options are `defaults` and `nofail`.
+The volume is only formatted if it's blank: no filesystem is found, and its first MiB is all zeros, as on a new EBS volume. If it has no filesystem but isn't blank, or can't be read, an error is logged and the volume isn't mounted. To reuse such a volume, format it yourself. `chown`, `chgrp`, and `chmod` are only applied right after formatting, so changes you make later are kept. Use a `FileSystemType` constant (`XFS`, `EXT4`, or `BTRFS`), or `FileSystemType.of` for any other type the instance supports. Each entry of `mkfsOptions` is passed to `mkfs` as one argument, so put a flag and its value in separate entries. The volume is mounted by UUID with an `/etc/fstab` entry, so it stays mounted after a reboot. By default, the device name is `/dev/xvdf` and the mount options are `defaults` and `nofail`.
+
+To attach several volumes to one instance, use an add-on for each and give each a different `deviceName`, from `/dev/xvdf` to `/dev/xvdp`. Adding two with the same name to one `Starter` throws an error. Names such as `/dev/sdf` aren't supported, because on Xen instances the volume can appear as `/dev/xvdf` instead. Also avoid the names of any other volumes attached to the instance, which this add-on can't check.
 
 An EBS volume can only be attached to one instance at a time, and only in its own Availability Zone. That means:
 

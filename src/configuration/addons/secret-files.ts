@@ -168,9 +168,11 @@ export class SecretFile {
       );
     }
     commands.push(`chmod ${this.options.chmod ?? 400} "$tmp"`);
-    // Leave an unchanged file alone, so path units watching it don't fire.
+    // Leave an unchanged file alone, so path units watching it don't fire. The
+    // assignment is separate so that `set -e` stops the script if hashing fails.
     commands.push(
-      `if cmp -s -- "$tmp" "${destination}"; then rm -f -- "$tmp"; else mv -f -- "$tmp" "${destination}"; fi`
+      'sum=$(sha256sum < "$tmp")',
+      `if [ -f "${destination}" ] && [ "$(sha256sum < "${destination}")" = "$sum" ]; then rm -f -- "$tmp"; else mv -f -- "$tmp" "${destination}"; fi`
     );
     return commands;
   }

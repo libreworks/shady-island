@@ -294,10 +294,14 @@ describe("ShellCommands", () => {
 
     test("behaves as expected with repositories", () => {
       const actual = ShellCommands.installAptPackages(["mysql-client"], {
-        repositories: ["ppa:whatever"],
+        repositories: [
+          "ppa:whatever",
+          "deb https://example.com/ubuntu $(lsb_release -cs) stable",
+        ],
       });
       expect(actual).toStrictEqual([
-        `add-apt-repository -n -y 'ppa:whatever'`,
+        'add-apt-repository -n -y "ppa:whatever"',
+        'add-apt-repository -n -y "deb https://example.com/ubuntu $(lsb_release -cs) stable"',
         "apt -yq update",
         `DEBIAN_FRONTEND=noninteractive apt -yq -o DPkg::Lock::Timeout=300 -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" install 'mysql-client'`,
         "apt -yq -o DPkg::Lock::Timeout=300 autoremove",

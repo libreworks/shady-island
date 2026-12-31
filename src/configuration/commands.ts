@@ -49,6 +49,9 @@ export interface AddDirectoryOptions {
 export interface InstallAptPackagesOptions {
   /**
    * Additional Apt Repositories to enable using add-apt-repository.
+   *
+   * Each entry is double-quoted, so it can contain shell expansions, such as
+   * `$(lsb_release -cs)`.
    */
   readonly repositories?: string[];
   /**
@@ -348,7 +351,8 @@ export class ShellCommands {
 
     if (repositoriesToAdd.size > 0) {
       commands.push(
-        ...repositories.map((r) => `add-apt-repository -n -y ${this.quote(r)}`)
+        // Double quotes allow expansions, such as `$(lsb_release -cs)`.
+        ...repositories.map((r) => `add-apt-repository -n -y "${r}"`)
       );
     }
     commands.push("apt -yq update");

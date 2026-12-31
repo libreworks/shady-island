@@ -361,7 +361,7 @@ const elasticBlockStoreAddOnProps: configuration.ElasticBlockStoreAddOnProps = {
 | <code><a href="#shady-island.configuration.ElasticBlockStoreAddOnProps.property.chmod">chmod</a></code> | <code>number</code> | The intended file mode of the mounted directory. |
 | <code><a href="#shady-island.configuration.ElasticBlockStoreAddOnProps.property.chown">chown</a></code> | <code>string</code> | The intended Linux username or ID of the owner of the mounted directory. |
 | <code><a href="#shady-island.configuration.ElasticBlockStoreAddOnProps.property.filesystem">filesystem</a></code> | <code><a href="#shady-island.configuration.FormatOptions">FormatOptions</a></code> | The filesystem to create if the volume is blank. |
-| <code><a href="#shady-island.configuration.ElasticBlockStoreAddOnProps.property.deviceName">deviceName</a></code> | <code>string</code> | The device name passed to `attach-volume`. |
+| <code><a href="#shady-island.configuration.ElasticBlockStoreAddOnProps.property.deviceName">deviceName</a></code> | <code>string</code> | The device name passed to `attach-volume`, from `/dev/xvdf` to `/dev/xvdp`. |
 | <code><a href="#shady-island.configuration.ElasticBlockStoreAddOnProps.property.mountOptions">mountOptions</a></code> | <code>string[]</code> | The mount options, written to the fourth field of `fstab`. |
 
 ---
@@ -444,11 +444,17 @@ public readonly deviceName: string;
 - *Type:* string
 - *Default:* "/dev/xvdf"
 
-The device name passed to `attach-volume`.
+The device name passed to `attach-volume`, from `/dev/xvdf` to `/dev/xvdp`.
 
 On Xen instances, the volume appears at this path. On Nitro instances,
 the volume is found by its ID instead, and this name is only recorded by
 EC2.
+
+On every instance type, EC2 rejects a name that's already in use on the
+instance. If an instance has several volumes, give each its own name.
+
+Names such as `/dev/sdf` aren't supported, because on Xen instances the
+volume can appear as `/dev/xvdf` instead.
 
 ---
 
@@ -468,6 +474,8 @@ seconds, then enters emergency mode and becomes unreachable. With it,
 boot continues and the mount point is an empty directory on the root
 volume, so units that use the volume should declare
 `RequiresMountsFor=` on the mount point.
+
+An option can't contain whitespace, a comma, `"`, `$`, `` ` ``, or `\`.
 
 ---
 
@@ -711,6 +719,9 @@ public readonly repositories: string[];
 - *Type:* string[]
 
 Additional Apt Repositories to enable using add-apt-repository.
+
+Each entry is double-quoted, so it can contain shell expansions, such as
+`$(lsb_release -cs)`.
 
 ---
 
@@ -1289,8 +1300,9 @@ The absolute path of the webroot directory.
 An add-on that attaches an EBS volume, formats it if blank, and mounts it.
 
 On first boot, the instance attaches the volume to itself, waiting for any
-previous instance to release it. If the volume has no filesystem, it is
-formatted, and then `chown`, `chgrp`, and `chmod` are applied to the mount
+previous instance to release it. If the volume is blank, meaning that
+no filesystem is found and its first MiB is all zeros, it is formatted, and
+then `chown`, `chgrp`, and `chmod` are applied to the mount
 point. The volume is mounted by UUID with an `fstab` entry, so it stays
 mounted after a reboot or a stop and start.
 

@@ -8,6 +8,11 @@ import { IStarterAddOn, Starter } from "../starter";
 import type { FileSystemOptions, SinglePriorityProps } from "./types";
 
 /**
+ * The device names in use by this add-on, by `Starter`.
+ */
+const usedDeviceNames = new WeakMap<Starter, Set<string>>();
+
+/**
  * Constructor properties for `ElasticBlockStoreAddOn`.
  */
 export interface ElasticBlockStoreAddOnProps
@@ -29,16 +34,24 @@ export interface ElasticBlockStoreAddOnProps
    * volume, so units that use the volume should declare
    * `RequiresMountsFor=` on the mount point.
    *
+   * An option can't contain whitespace, a comma, `"`, `$`, `` ` ``, or `\`.
+   *
    * @default - ["defaults", "nofail"]
    */
   readonly mountOptions?: string[];
 
   /**
-   * The device name passed to `attach-volume`.
+   * The device name passed to `attach-volume`, from `/dev/xvdf` to `/dev/xvdp`.
    *
    * On Xen instances, the volume appears at this path. On Nitro instances,
    * the volume is found by its ID instead, and this name is only recorded by
    * EC2.
+   *
+   * On every instance type, EC2 rejects a name that's already in use on the
+   * instance. If an instance has several volumes, give each its own name.
+   *
+   * Names such as `/dev/sdf` aren't supported, because on Xen instances the
+   * volume can appear as `/dev/xvdf` instead.
    *
    * @default - "/dev/xvdf"
    */
@@ -49,8 +62,9 @@ export interface ElasticBlockStoreAddOnProps
  * An add-on that attaches an EBS volume, formats it if blank, and mounts it.
  *
  * On first boot, the instance attaches the volume to itself, waiting for any
- * previous instance to release it. If the volume has no filesystem, it is
- * formatted, and then `chown`, `chgrp`, and `chmod` are applied to the mount
+ * previous instance to release it. If the volume is blank, meaning that
+ * no filesystem is found and its first MiB is all zeros, it is formatted, and
+ * then `chown`, `chgrp`, and `chmod` are applied to the mount
  * point. The volume is mounted by UUID with an `fstab` entry, so it stays
  * mounted after a reboot or a stop and start.
  *
@@ -74,9 +88,9 @@ export class ElasticBlockStoreAddOn implements IStarterAddOn {
    * @throws UnscopedValidationError if `mountPoint` is not absolute, or
    *   contains whitespace, `"`, `$`, `` ` ``, or `\`
    * @throws UnscopedValidationError if `deviceName` doesn't match
-   *   `^/dev/(sd|xvd)[f-p]$`
+   *   `^/dev/xvd[f-p]$`
    * @throws UnscopedValidationError if `mountOptions` is empty, or any entry
-   *   contains whitespace or a comma
+   *   contains whitespace, a comma, `"`, `$`, `` ` ``, or `\`
    */
   public constructor(
     private readonly volume: IVolume,
@@ -97,18 +111,21 @@ export class ElasticBlockStoreAddOn implements IStarterAddOn {
       );
     }
     const { deviceName, mountOptions } = props;
-    if (
-      deviceName !== undefined &&
-      !/^\/dev\/(sd|xvd)[f-p]$/.test(deviceName)
-    ) {
-      throw new UnscopedValidationError(`Invalid device name: ${deviceName}`);
+    if (deviceName !== undefined && !/^\/dev\/xvd[f-p]$/.test(deviceName)) {
+      throw new UnscopedValidationError(
+        `Invalid device name: ${deviceName}. Use a name from /dev/xvdf to /dev/xvdp`
+      );
     }
     if (mountOptions !== undefined) {
       if (mountOptions.length === 0) {
         throw new UnscopedValidationError("Mount options cannot be empty");
       }
       for (const option of mountOptions) {
-        if (option === "" || /[\s,]/.test(option)) {
+        if (
+          option === "" ||
+          /[\s,]/.test(option) ||
+          ShellCommands.hasUnsafeCharacters(option)
+        ) {
           throw new UnscopedValidationError(`Invalid mount option: ${option}`);
         }
       }
@@ -116,6 +133,8 @@ export class ElasticBlockStoreAddOn implements IStarterAddOn {
   }
 
   public configure(starter: Starter): void {
+    this.reserveDeviceName(starter);
+
     this.volume.grantAttachVolume(starter);
     starter.grantPrincipal.addToPrincipalPolicy(
       new PolicyStatement({
@@ -126,8 +145,8 @@ export class ElasticBlockStoreAddOn implements IStarterAddOn {
 
     const aws = `aws --region ${this.volume.env.region} ec2`;
     const { type, mkfsOptions = [] } = this.props.filesystem;
-    const { deviceName = "/dev/xvdf", mountOptions = ["defaults", "nofail"] } =
-      this.props;
+    const { deviceName } = this;
+    const { mountOptions = ["defaults", "nofail"] } = this.props;
     // Quoting passes each option to mkfs as one argument, exactly as written.
     const quoted = mkfsOptions.map((o) => ShellCommands.quote(o));
     const mkfs = ["mkfs", "-t", type.name, ...quoted, '"$device"'];
@@ -159,12 +178,19 @@ export class ElasticBlockStoreAddOn implements IStarterAddOn {
       "done",
       'if [ -z "$device" ]; then echo "No device found for volume $volumeId" >&2; exit 1; fi',
 
-      // Format the volume only if blkid finds no filesystem (exit code 2).
-      // Any other failure stops here, so a read error never formats data.
+      // Format the volume only if it's blank. blkid exits with 2 if it finds no
+      // filesystem, but also if it can't read the device. So count the zero
+      // bytes in the first MiB, which is all zeros on a new EBS volume. Data
+      // or a read error lowers the count, and the volume isn't formatted.
       "formatted=0",
       "blkidStatus=0",
       'blkid -p "$device" > /dev/null || blkidStatus=$?',
       'if [ "$blkidStatus" -eq 2 ]; then',
+      "  zeros=$(head -c 1048576 \"$device\" | LC_ALL=C tr -dc '\\000' | wc -c)",
+      '  if [ "$zeros" -ne 1048576 ]; then',
+      '    echo "No filesystem found on $device, but it is unreadable or not blank; not formatting it" >&2',
+      "    exit 1",
+      "  fi",
       `  ${mkfs.join(" ")} || exit 1`,
       "  formatted=1",
       'elif [ "$blkidStatus" -ne 0 ]; then',
@@ -192,6 +218,29 @@ export class ElasticBlockStoreAddOn implements IStarterAddOn {
         `|| echo "Unable to attach and mount volume ${this.volume.volumeId} at ${this.mountPoint}" >&2`
       )
     );
+  }
+
+  /**
+   * The device name passed to `attach-volume`.
+   */
+  private get deviceName(): string {
+    return this.props.deviceName ?? "/dev/xvdf";
+  }
+
+  /**
+   * Reserves the device name, so that no other add-on on the starter uses it.
+   *
+   * @param starter - The starter being configured
+   * @throws UnscopedValidationError if the device name is already reserved
+   */
+  private reserveDeviceName(starter: Starter): void {
+    const names = usedDeviceNames.get(starter) ?? new Set<string>();
+    if (names.has(this.deviceName)) {
+      throw new UnscopedValidationError(
+        `Device name is already in use by another volume: ${this.deviceName}. Set a different deviceName for each volume`
+      );
+    }
+    usedDeviceNames.set(starter, names.add(this.deviceName));
   }
 
   /**

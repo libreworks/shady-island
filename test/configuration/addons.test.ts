@@ -510,9 +510,10 @@ describe("addons", () => {
         expect(commands[0]).toBe(
           'tmp=$(mktemp "/run/secrets/nginx/.tls.key.XXXXXX")'
         );
-        expect(commands[commands.length - 1]).toBe(
-          'if cmp -s -- "$tmp" "/run/secrets/nginx/tls.key"; then rm -f -- "$tmp"; else mv -f -- "$tmp" "/run/secrets/nginx/tls.key"; fi'
-        );
+        expect(commands.slice(-2)).toStrictEqual([
+          'sum=$(sha256sum < "$tmp")',
+          'if [ -f "/run/secrets/nginx/tls.key" ] && [ "$(sha256sum < "/run/secrets/nginx/tls.key")" = "$sum" ]; then rm -f -- "$tmp"; else mv -f -- "$tmp" "/run/secrets/nginx/tls.key"; fi',
+        ]);
       });
 
       test("downloads the secret and removes the trailing newline", () => {
@@ -541,7 +542,8 @@ describe("addons", () => {
         expect(commands.slice(3)).toStrictEqual([
           "chown 'www-data:www-data' \"$tmp\"",
           'chmod 440 "$tmp"',
-          'if cmp -s -- "$tmp" "/run/secrets/db.json"; then rm -f -- "$tmp"; else mv -f -- "$tmp" "/run/secrets/db.json"; fi',
+          'sum=$(sha256sum < "$tmp")',
+          'if [ -f "/run/secrets/db.json" ] && [ "$(sha256sum < "/run/secrets/db.json")" = "$sum" ]; then rm -f -- "$tmp"; else mv -f -- "$tmp" "/run/secrets/db.json"; fi',
         ]);
       });
     });
@@ -948,14 +950,20 @@ describe("addons", () => {
 
       test.each([
         [{ deviceName: "/dev/xvda" }, /device name/],
-        [{ deviceName: "/dev/sdq" }, /device name/],
+        [{ deviceName: "/dev/xvdq" }, /device name/],
         [{ deviceName: "/dev/nvme1n1" }, /device name/],
-        [{ deviceName: "/dev/sdf" }, undefined],
+        [{ deviceName: "/dev/sdf" }, /Use a name from/],
+        [{ deviceName: "/dev/xvdf" }, undefined],
         [{ deviceName: "/dev/xvdp" }, undefined],
         [{ mountOptions: [] }, /cannot be empty/],
         [{ mountOptions: ["defaults,nofail"] }, /mount option/],
         [{ mountOptions: ["no fail"] }, /mount option/],
         [{ mountOptions: [""] }, /mount option/],
+        [{ mountOptions: ['context="system_u"'] }, /mount option/],
+        [{ mountOptions: ["uid=$(id -u)"] }, /mount option/],
+        [{ mountOptions: ["uid=`id -u`"] }, /mount option/],
+        [{ mountOptions: ["x-label=a\\b"] }, /mount option/],
+        [{ mountOptions: ["mode=0755"] }, undefined],
         [{ mountOptions: ["defaults", "noatime"] }, undefined],
       ])("validates the properties %j", (props, message) => {
         const create = () =>
@@ -994,6 +1002,37 @@ describe("addons", () => {
         expect(lines.slice(1, -1).every((l) => l.startsWith("  "))).toBe(true);
       });
 
+      test.each([
+        [undefined, undefined],
+        ["/dev/xvdf", undefined],
+        ["/dev/xvdg", "/dev/xvdg"],
+      ])("throws for device names %s and %s", (first, second) => {
+        const create = (mountPoint: string, deviceName?: string) =>
+          new ElasticBlockStoreAddOn(volume, mountPoint, {
+            filesystem,
+            deviceName,
+          });
+        starter.withAddOns(create("/srv/data", first));
+        expect(() => starter.withAddOns(create("/srv/logs", second))).toThrow(
+          /already in use/
+        );
+      });
+
+      test("allows different device names, or the same on another starter", () => {
+        const create = (deviceName?: string) =>
+          new ElasticBlockStoreAddOn(volume, "/srv/data", {
+            filesystem,
+            deviceName,
+          });
+        const other = Starter.forInstance(
+          new Instance(stack, "Other", { machineImage, instanceType, vpc })
+        );
+        expect(() => {
+          starter.withAddOns(create(), create("/dev/xvdg"));
+          other.withAddOns(create());
+        }).not.toThrow();
+      });
+
       test("uses the default device name, mount options, and no ownership", () => {
         const addOn = new ElasticBlockStoreAddOn(volume, "/srv/data", {
           filesystem,
@@ -1017,12 +1056,12 @@ describe("addons", () => {
             type: FileSystemType.EXT4,
             mkfsOptions: ["-L", "app's files"],
           },
-          deviceName: "/dev/sdg",
+          deviceName: "/dev/xvdg",
           mountOptions: ["defaults", "noatime"],
         });
         starter.withAddOns(addOn);
         const script = starter.orderedLines.join("\n");
-        expect(script).toContain('--device "/dev/sdg" || exit 1');
+        expect(script).toContain('--device "/dev/xvdg" || exit 1');
         expect(script).toContain(
           `    mkfs -t ext4 '-L' 'app'\\''s files' "$device" || exit 1`
         );
@@ -1031,7 +1070,7 @@ describe("addons", () => {
         );
       });
 
-      test("formats only when blkid finds no filesystem", () => {
+      test("formats only a readable, blank volume", () => {
         const addOn = new ElasticBlockStoreAddOn(volume, "/srv/data", {
           filesystem,
         });
@@ -1040,6 +1079,11 @@ describe("addons", () => {
           [
             '  blkid -p "$device" > /dev/null || blkidStatus=$?',
             '  if [ "$blkidStatus" -eq 2 ]; then',
+            "    zeros=$(head -c 1048576 \"$device\" | LC_ALL=C tr -dc '\\000' | wc -c)",
+            '    if [ "$zeros" -ne 1048576 ]; then',
+            '      echo "No filesystem found on $device, but it is unreadable or not blank; not formatting it" >&2',
+            "      exit 1",
+            "    fi",
             '    mkfs -t xfs "$device" || exit 1',
             "    formatted=1",
             '  elif [ "$blkidStatus" -ne 0 ]; then',
